@@ -1026,8 +1026,8 @@ if(phase=='bet'){let r=R(37);return{phase:'spin',start:DBX.TS,result:r,hist:[r,.
 function lvPUI(){let el=$('#lvp');if(!el)return;let s=LV.st,res=s&&s.phase=='result'?s.result:-1;
 el.innerHTML=`<span><b>👥 ${LV.players.length}</b> joueur${LV.players.length>1?'s':''} · mises de ce tour</span>`+LV.players.map(p=>{let t=p.total||0,pay=res>=0?rlPay(p.bets||{},res):-1;return`<span class="${p.uid==DBX.uid?'me':''}">${esc(p.nick||'?')} · ${fm(t)}${pay>=0?` <b class="${pay>t?'w':pay<t?'l':''}">${pay>t?'+'+fm(pay-t):pay==t?'=':'-'+fm(t-pay)}</b>`:''}</span>`}).join('')}
 
-/* ===== POKER MULTIJOUEUR : SALONS (WriteBatch + docChanges + updates partiels) ===== */
-const PMB=[2,10,50,200],PMT=25000,PM={id:null,t:null,host:false,E:null,mine:null,subs:[],seated:false,joining:false,me:-1,outDone:0,key:'',lastStack:0,tm:0,seenB:0,_batch:false,_dirty:false};
+/* ===== POKER MULTIJOUEUR : SALONS (WriteBatch + docChanges + anti auto-kick) ===== */
+const PMB=[2,10,50,200],PMT=25000,PM={id:null,t:null,host:false,E:null,mine:null,subs:[],seated:false,joining:false,me:-1,outDone:0,oldOut:false,key:'',lastStack:0,tm:0,seenB:0,_batch:false,_dirty:false};
 const pmc=a=>a.map(n=>({r:n>>2,s:n&3,f:0})),pmNew=(uid,nick,stack,ready)=>({uid,nick,stack,bet:0,tot:0,fold:true,allin:false,acted:false,tmo:0,leaving:false,ready:!!ready});
 async function pwHash(id,p){if(!p)return '';try{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of id+':'+p)h=(h*131+c.charCodeAt(0))>>>0;return 'x'+h}}
 function pmLog(m){let E=PM.E;E.log.push(m);if(E.log.length>12)E.log.shift()}
@@ -1074,8 +1074,11 @@ else{E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' quitte le salon');pmPub
 function pmKick(i){let E=PM.E;if(!PM.host||!E)return;let s=E.seats[i];if(!s||s.uid==DBX.uid)return;if(E.status=='playing'||E.status=='between'){toast('Expulsion possible uniquement en salle d’attente');return}E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' a été expulsé');pmPub()}
 function pmApply(r){let E=PM.E,i=E.seats.findIndex(s=>s&&s.uid==r.uid);
 if(r.t=='join'){if(i>=0)return;let f=-1;for(let k=0;k<E.max;k++)if(!E.seats[k]){f=k;break}
-if(f<0||E.status=='closed'||r.buy!=E.buy||(E.pw&&r.ph!==E.pw)){E.out[r.uid]=(E.out[r.uid]||0)+r.buy;pmPub();return}
-E.seats[f]=pmNew(r.uid,String(r.nick||'?').slice(0,16),r.buy,E.status!='lobby');pmLog(r.nick+' rejoint le salon');pmPub()}
+if(f<0||E.status=='closed'||r.buy!=E.buy||(E.pw&&r.ph!==E.pw)){E.out[r.uid]=(E.out[r.uid]||0)+r.buy;pmLog((r.nick||'?')+' refusé ('+(f<0?'complet':r.buy!=E.buy?'buy-in différent':E.pw&&r.ph!==E.pw?'mot de passe':'fermé')+')');pmPub();return}
+delete E.out[r.uid];
+MU.seen[r.uid]=DBX.now();
+let ns=pmNew(r.uid,String(r.nick||'?').slice(0,16),r.buy,E.status!='lobby');ns.joinedAt=DBX.now();
+E.seats[f]=ns;pmLog(r.nick+' rejoint le salon');pmPub()}
 else if(r.t=='leave'){if(i>=0)pmLeaveSeat(i)}else if(r.t=='ack'){delete E.out[r.uid];pmPub()}
 else if(r.t=='ready'){if(i>=0&&E.status=='lobby'){E.seats[i].ready=!!r.v;pmPub()}}
 else if(i>=0&&r.hand==E.hand&&E.turn==i&&E.status=='playing')pmAct(i,r.t,r.x)}
@@ -1094,7 +1097,7 @@ function pmActs(rows){
 function pmTick(){let E=PM.E;if(!E||E.status=='closed')return;let now=DBX.now();
 if(E.status=='playing'&&E.turn>=0&&now>E.turnEnd){let s=E.seats[E.turn];if(s){s.tmo=(s.tmo||0)+1;let can=pmMax()-s.bet<=0;if(s.tmo>=3)s.leaving=true;pmAct(E.turn,can?'k':'f')}}
 if(now-(E.hbT||0)>45000)pmPub();
-E.seats.forEach((s,i)=>{if(s&&s.uid!=DBX.uid&&MU.seen[s.uid]&&now-MU.seen[s.uid]>240000&&!s.leaving)pmLeaveSeat(i)})}
+E.seats.forEach((s,i)=>{if(s&&s.uid!=DBX.uid&&MU.seen[s.uid]&&now-(s.joinedAt||0)>60000&&now-MU.seen[s.uid]>240000&&!s.leaving)pmLeaveSeat(i)})}
 function pmGoNow(){if(!PM.host||!PM.E||PM.E.status!='lobby')return;let E=PM.E;if(pmAlive().length<2)return toast('Il faut au moins 2 joueurs dans le salon');if(E.seats.some(s=>s&&!s.ready))return toast('Tous les joueurs ne sont pas prêts');pmLog('La partie commence !');pmStartHand()}
 function pmReady(){let t=PM.t,s=t&&PM.me>=0?t.seats[PM.me]:null;if(!s||t.status!='lobby')return;let v=!s.ready;if(PM.host){PM.E.seats[PM.me].ready=v;pmPub()}else{DBX.add('tables/'+PM.id+'/acts',{t:'ready',v,uid:DBX.uid,ts:DBX.TS});PM.key=''}}
 
@@ -1104,7 +1107,7 @@ const salonForm=(o,edit,n)=>`<label class="lbl">Nom du salon</label><input id="d
 <div class="g2"><div><label class="lbl">Joueurs max</label><select id="dm">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k==(o.max||6)?'selected':''} ${edit&&k<n?'disabled':''}>${k} joueurs</option>`).join('')}</select></div><div><label class="lbl">Blinds · buy-in</label><select id="db" ${edit&&n>1?'disabled':''}>${PMB.map(b=>`<option value="${b}" ${b==(o.bb||10)?'selected':''}>${b/2}/${b} · ${fm(b*100)}</option>`).join('')}</select></div></div>
 <label class="lbl">Mot de passe ${edit?'(laisser vide = inchangé)':'(optionnel)'}</label><input id="dp" maxlength="20" type="text" autocomplete="off" placeholder="${edit&&o.pw?'🔒 un mot de passe est défini':'aucun'}">${edit&&o.pw?'<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpx" style="width:auto;margin:0"> Retirer le mot de passe</label>':''}`;
 function pmCreateDlg(){if(PM.id)return;dlgOpen('Créer un salon',salonForm({name:MU.nick+' · salon'}),'Créer',async()=>{let name=($('#dn').value||'').trim().slice(0,28),desc=($('#dd').value||'').trim().slice(0,80),max=+$('#dm').value,bb=+$('#db').value,pw=($('#dp').value||'').trim(),buy=bb*100;
-if(name.length<3)return 'Le nom doit faire au moins 3 caractères';if(bal<buy)return 'Solde insuffisant : buy-in '+fm(buy);await mpReady();let id=rid(),ph=await pwHash(id,pw);chg(-buy);PM.id=id;PM.host=true;PM.outDone=0;PM.joining=false;
+if(name.length<3)return 'Le nom doit faire au moins 3 caractères';if(bal<buy)return 'Solde insuffisant : buy-in '+fm(buy);await mpReady();let id=rid(),ph=await pwHash(id,pw);chg(-buy);PM.id=id;PM.host=true;PM.outDone=0;PM.oldOut=false;PM.joining=false;
 PM.E={seats:Array(6).fill(null),dealer:-1,hand:0,street:0,board:[],deck:[],hole:{},turn:-1,lr:bb,log:[],out:{},status:'lobby',bb,sb:bb/2,buy,max,name,desc,pw:ph,res:'',show:null,turnEnd:0,acts:new Set(),winners:[],lastPot:0};
 PM.E.seats[0]=pmNew(DBX.uid,MU.nick,buy,true);pmSave(buy);await pmPub(true);pmOpen()})}
 function pmEditDlg(){let E=PM.E;if(!PM.host||!E||E.status!='lobby')return toast('Modification possible uniquement en salle d’attente');let n=E.seats.filter(Boolean).length;
@@ -1114,11 +1117,20 @@ if(n==1&&+$('#db').value!=E.bb){let nb=+$('#db').value,nbuy=nb*100,diff=nbuy-E.b
 pmLog('Salon modifié par l’hôte');await pmPub(true);notify('Salon modifié','win')})}
 async function pmJoin(id){
   await mpReady();
-  let t=(MU.tabs||[]).find(x=>x.id==id)||await DBX.get('tables/'+id);
+  let t=await DBX.get('tables/'+id);
   if(!t||t.status=='closed')return toast('Salon introuvable');
+  if(t.host==DBX.uid)return toast('Tu es déjà l’hôte de ce salon (teste dans une fenêtre privée ou un autre navigateur)');
   let mine=t.seats.some(s=>s&&s.uid==DBX.uid);
-  const go=async ph=>{if(!mine){if(t.seats.filter(Boolean).length>=(t.max||6))return 'Ce salon est complet';if(bal<t.buy)return 'Solde insuffisant : buy-in '+fm(t.buy);chg(-t.buy);await DBX.add('tables/'+id+'/acts',{t:'join',uid:DBX.uid,nick:MU.nick,buy:t.buy,ph:ph||'',ts:DBX.TS});PM.joining=true}
-  PM.id=id;PM.host=false;PM.outDone=0;pmSave(t.buy);pmOpen();return null};
+  const go=async ph=>{
+    if(!mine){
+      if(t.seats.filter(Boolean).length>=(t.max||6))return 'Ce salon est complet';
+      if(bal<t.buy)return 'Solde insuffisant : buy-in '+fm(t.buy);
+      chg(-t.buy);
+      await DBX.add('tables/'+id+'/acts',{t:'join',uid:DBX.uid,nick:MU.nick,buy:t.buy,ph:ph||'',ts:DBX.TS});
+      PM.joining=true;
+    }
+    PM.id=id;PM.host=false;PM.outDone=0;PM.oldOut=!!(t.out&&t.out[DBX.uid]!=null);pmSave(t.buy);pmOpen();return null;
+  };
   if(t.pw&&!mine){dlgOpen('Salon verrouillé 🔒',`<p class="info">${esc(t.name)}</p><label class="lbl">Mot de passe</label><input id="dpw" type="text" autocomplete="off" maxlength="20" onkeydown="if(event.key=='Enter')$('#dlgok').click()">`,'Entrer',async()=>{let ph=await pwHash(id,($('#dpw').value||'').trim());if(ph!==t.pw)return 'Mot de passe incorrect';return await go(ph)})}
   else{let e=await go('');if(e)toast(e)}
 }
@@ -1127,17 +1139,19 @@ function pmOpen(){pmLobbyOff();mpSubs({chat:false});PM.key='';PM.t=null;PM.me=-1
 function pmSub(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);PM.subs.push(DBX.doc('tables/'+PM.id,pmState));PM.subs.push(DBX.doc('tables/'+PM.id+'/hands/'+DBX.uid,d=>{PM.mine=d;pmRender()}));
 if(PM.host){PM.subs.push(DBX.colAdded('tables/'+PM.id+'/acts',pmActs));PM.tm=setInterval(pmTick,1000)}}
 function pmState(d){if(!PM.id)return;if(!d){if(PM.seated||PM.joining)pmCredit(PM.lastStack||0,'Le salon n’existe plus');return}
-PM.t=d;let me=d.seats.findIndex(s=>s&&s.uid==DBX.uid);PM.me=me;if(me>=0){PM.seated=true;PM.joining=false;PM.lastStack=d.seats[me].stack}
-if(d.out&&d.out[DBX.uid]!=null&&!PM.outDone){PM.outDone=1;let a=d.out[DBX.uid];if(PM.host){delete PM.E.out[DBX.uid]}else DBX.add('tables/'+PM.id+'/acts',{t:'ack',uid:DBX.uid,ts:DBX.TS});return pmCredit(a,a>0?'Tu quittes le salon : +'+fm(a):'Tu n’as plus de jetons')}
+PM.t=d;let me=d.seats.findIndex(s=>s&&s.uid==DBX.uid);PM.me=me;
+if(me>=0){PM.seated=true;PM.joining=false;PM.oldOut=false;PM.lastStack=d.seats[me].stack}
+if(PM.oldOut&&(!d.out||d.out[DBX.uid]==null))PM.oldOut=false;
+if(!PM.oldOut&&d.out&&d.out[DBX.uid]!=null&&!PM.outDone){PM.outDone=1;let a=d.out[DBX.uid];if(PM.host){delete PM.E.out[DBX.uid]}else DBX.add('tables/'+PM.id+'/acts',{t:'ack',uid:DBX.uid,ts:DBX.TS});return pmCredit(a,a>0?'Tu quittes le salon : +'+fm(a):'Tu n’as plus de jetons')}
 pmRender();pmActUI()}
-function pmCredit(a,msg){PM.seated=false;PM.joining=false;if(a>0)chg(a);notify(msg,a>0?'win':'info');pmExit()}
-function pmExit(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);let id=PM.id,E=PM.E;PM.id=null;PM.t=null;PM.host=false;PM.seated=false;PM.E=null;try{localStorage.removeItem('rcpm')}catch(e){}if(E){clearTimeout(E.nt);setTimeout(()=>DBX.del('tables/'+id).catch(()=>{}),15000)}MU.where='lobby';mpPres(true);MU.view='poker';gp('multi')}
+function pmCredit(a,msg){PM.seated=false;PM.joining=false;PM.oldOut=false;if(a>0)chg(a);notify(msg,a>0?'win':'info');pmExit()}
+function pmExit(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);let id=PM.id,E=PM.E;PM.id=null;PM.t=null;PM.host=false;PM.seated=false;PM.oldOut=false;PM.E=null;try{localStorage.removeItem('rcpm')}catch(e){}if(E){clearTimeout(E.nt);setTimeout(()=>DBX.del('tables/'+id).catch(()=>{}),15000)}MU.where='lobby';mpPres(true);MU.view='poker';gp('multi')}
 async function pmLeave(){if(!PM.id)return;if(PM.host){let E=PM.E;clearTimeout(E.nt);E.seats.forEach(s=>{if(s&&s.uid!=DBX.uid)E.out[s.uid]=s.stack+s.tot});let me=E.seats.find(s=>s&&s.uid==DBX.uid),mine=me?me.stack+me.tot:0;E.seats=E.seats.map(()=>null);E.status='closed';await pmPub(false);PM.seated=false;if(mine>0)chg(mine);notify('Salon fermé'+(mine>0?' : +'+fm(mine):''),'info');pmExit()}
 else if(PM.me>=0)DBX.add('tables/'+PM.id+'/acts',{t:'leave',uid:DBX.uid,ts:DBX.TS});else{if(PM.joining)return toast('Connexion au salon…');pmExit()}}
 function pmRebuy(){let E=PM.E,i=E?E.seats.findIndex(s=>s&&s.uid==DBX.uid):-1;if(i<0||E.seats[i].stack>0)return;if(bal<E.buy)return toast('Solde insuffisant');chg(-E.buy);E.seats[i].stack=E.buy;pmPub()}
 async function pmRecover(){let r=null;try{r=JSON.parse(localStorage.getItem('rcpm')||'null')}catch(e){}if(!r||PM.id)return;try{localStorage.removeItem('rcpm')}catch(e){}
 if(r.host){chg(r.buy);DBX.del('tables/'+r.id).catch(()=>{});notify('Ton salon précédent a été fermé : buy-in rendu '+fm(r.buy),'info');return}
-let t=await DBX.get('tables/'+r.id);if(t&&t.status!='closed'&&t.seats.some(s=>s&&s.uid==DBX.uid)){PM.id=r.id;PM.host=false;PM.outDone=0;pmSave(r.buy);pmOpen();notify('Reconnecté à ton salon','info')}else{chg(r.buy);notify('Ton salon n’existe plus : buy-in rendu '+fm(r.buy),'info')}}
+let t=await DBX.get('tables/'+r.id);if(t&&t.status!='closed'&&t.seats.some(s=>s&&s.uid==DBX.uid)){PM.id=r.id;PM.host=false;PM.outDone=0;PM.oldOut=false;pmSave(r.buy);pmOpen();notify('Reconnecté à ton salon','info')}else{chg(r.buy);notify('Ton salon n’existe plus : buy-in rendu '+fm(r.buy),'info')}}
 
 /* ---- salon multijoueur : liste des salons (filtre serveur) ---- */
 function pmLobby(){let s=$('#mpsub');if(!s)return;MU.view='poker';s.innerHTML=`<div class="sset" style="margin-top:14px"><div class="row" style="flex-direction:row;justify-content:space-between;align-items:center;margin:0 0 12px;flex-wrap:wrap"><div><b style="color:#fff;font-size:20px">♠ Salon multijoueur</b><div class="info">Poker Texas Hold’em · rejoins un salon ou crée le tien</div></div><button onclick="MU.view='home';pmLobbyOff();mpUI()">✕ Fermer</button></div><div class="cards sal" id="pmtl"></div></div>`;
