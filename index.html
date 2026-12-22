@@ -2,6 +2,10 @@
 <html lang="fr"><head><meta charset="utf-8"><title>Royal Casino – argent fictif</title>
 <meta name="claude:search" content="Casino gratuit en argent fictif façon Stake avec système de jetons. Blackjack à 3 mises avec split et assurance, roulette européenne, poker Texas Hold'em contre un bot avec blinds et relances, mines, dice et machine à sous.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://securetoken.googleapis.com" crossorigin>
 <style>
 :root{--bg:#0f212e;--pn:#1a2c38;--pb:#2f4553;--p3:#213743;--g:#00e701;--gt:#04210a;--p:var(--pn);--p2:var(--pb);--r:#e9113c;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:#b1bad3;font:14px system-ui,-apple-system,Segoe UI,sans-serif}
@@ -686,7 +690,7 @@ const gcH=g=>`<div class="gc"><div class="art" style="--a:${g[4]};--b:${g[5]}">$
 const PG=[['home','Accueil','🏠'],['games','Jeux','🎮'],['wheel','Roue','🎡'],['event','Événement','🔥'],['multi','Multi','👥'],['social','Social','💬'],['set','Paramètres','⚙️']];
 function navMark(p){document.querySelectorAll('#snav button,#bnav button').forEach(b=>b.classList.toggle('on',b.dataset.p==p))}
 function leaveOk(){if(curG>=0){stopAll();if(gameBusy()){toast('Partie en cours : termine-la avant de quitter');return false}}return true}
-function gp(p){if(!leaveOk())return;lvLeave();if(p!='multi')pmLobbyOff();curG=-1;exitFs();document.querySelectorAll('.pn').forEach(e=>e.classList.remove('on','fs','ev'));document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id=='p-'+p));navMark(p);window.scrollTo(0,0);if(p=='wheel')wheelUI();if(p=='event')evUI();if(p=='set')setUI();if(p=='multi')mpEnter()}
+function gp(p){if(!leaveOk())return;lvLeave();if(p!='multi'){pmLobbyOff();mpSubsOff()}curG=-1;exitFs();document.querySelectorAll('.pn').forEach(e=>e.classList.remove('on','fs','ev'));document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id=='p-'+p));navMark(p);window.scrollTo(0,0);if(p=='wheel')wheelUI();if(p=='event')evUI();if(p=='set')setUI();if(p=='multi')mpEnter()}
 function goBack(){gp(curG==10||LV.on?'multi':EV.on?'event':'games')}
 function openGame(i,ev){if(ev&&evLeft()<=0)return toast('Événement terminé');if(curG>=0&&curG!=i&&!leaveOk())return;lvGuard(i);EV.on=ev?1:0;curG=i;GWS[i]=0;gwUI(i);
 document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.pn').forEach((p,j)=>{p.classList.toggle('on',j==i);p.classList.toggle('ev',j==i&&!!ev);p.classList.toggle('fs',j==i&&isMob())});document.body.classList.toggle('fsb',isMob());
@@ -757,58 +761,194 @@ setTimeout(()=>{e.style.transition='opacity .3s';e.style.opacity=0;setTimeout(()
 function dlgOpen(title,html,ok,onOk){$('#dlgb').innerHTML=`<h2 style="color:#fff;margin:0 0 12px">${esc(title)}</h2>${html}<div class="g2" style="margin-top:6px"><button class="g" id="dlgok">${ok}</button><button onclick="dlgClose()">Annuler</button></div><div class="info" id="dlgerr" style="color:#f87171;margin-top:8px;min-height:16px"></div>`;$('#dlg').classList.add('on');
 $('#dlgok').onclick=async()=>{$('#dlgok').disabled=true;let r=null;try{r=await onOk()}catch(e){r=fsMsg(e)}$('#dlgok').disabled=false;if(r)$('#dlgerr').textContent=r;else dlgClose()}}
 function dlgClose(){$('#dlg').classList.remove('on')}
-/* ===== MULTIJOUEUR : Firebase Firestore ===== */
+
+/* ===== MULTIJOUEUR : Firebase Firestore (optimisé) ===== */
 const FIREBASE_CONFIG={apiKey:"AIzaSyDd8640bmaBLCgriVA_V8Wm8a45tRqQX7k",authDomain:"royalcasino-c92b0.firebaseapp.com",projectId:"royalcasino-c92b0",storageBucket:"royalcasino-c92b0.firebasestorage.app",messagingSenderId:"1043363971733",appId:"1:1043363971733:web:a59a64f42f7d4e6b45119c",measurementId:"G-3QMHNXD4DQ"};
-const MOCKMODE=(typeof location!='undefined')&&location.hash=='#mock'; /* mode test interne (développement) */
-const MU={nick:'',mode:'',ready:null,loading:false,view:'home',online:[],chat:[],tabs:[],where:'lobby',subs:[],err:'',seen:{},exp:0},DBX={uid:null,off:0,now(){return Date.now()+this.off}};
+const MOCKMODE=(typeof location!='undefined')&&location.hash=='#mock';
+const MU={nick:'',mode:'',ready:null,loading:false,view:'home',online:[],chat:[],tabs:[],where:'lobby',usersU:null,chatU:null,tabsU:null,inMulti:false,err:'',seen:{},exp:0,_pSent:0,_pAt:0},DBX={uid:null,off:0,now(){return Date.now()+this.off}};
+
 function fsMsg(e){let c=String((e&&e.code)||''),m=String((e&&e.message)||e);if(/permission-denied|Missing or insufficient/.test(c+m))return 'Accès refusé par Firestore : publie les règles (fichier firestore.rules)';if(/operation-not-allowed|admin-restricted/.test(c+m))return 'Active la connexion « Anonyme » dans Firebase → Authentication';if(/network|unavailable|offline|failed to fetch/i.test(c+m))return 'Pas de connexion Internet';if(/script bloqué|délai dépassé/.test(m))return 'Impossible de joindre Firebase (pas de réseau, ou page bloquée)';return m.slice(0,140)}
 let fsErrT=0;function fsErr(e){if(!e||!(e.code||/firebase|firestore/i.test(e.name||'')))return;if(Date.now()-fsErrT<6000)return;fsErrT=Date.now();notify(fsMsg(e),'err')}
 window.addEventListener('unhandledrejection',e=>fsErr(e.reason));window.addEventListener('offline',()=>notify('Connexion Internet perdue','err'));window.addEventListener('online',()=>notify('Connexion rétablie','win'));
-/* mode test interne (#mock) : base locale entre onglets, uniquement pour mes tests */
+
+/* mode test interne (#mock) */
 const MOCK={d:{},subs:[],ch:null,TS:{__ts:1}},par=p=>p.slice(0,p.lastIndexOf('/')),rts=o=>{let r={};for(const k in o)r[k]=(o[k]&&o[k].__ts)?DBX.now():o[k];return r};
-function mFire(p){MOCK.subs.slice().forEach(s=>{if(s.t=='d'&&s.p==p)s.cb(MOCK.d[p]?cp(MOCK.d[p]):null);else if(s.t=='c'&&par(p)==s.p)mCol(s)})}
+function mFire(p){MOCK.subs.slice().forEach(s=>{if(s.t=='d'&&s.p==p)s.cb(MOCK.d[p]?cp(MOCK.d[p]):null,false);else if(s.t=='c'&&par(p)==s.p)mCol(s)})}
 function mCol(s){let o=s.o||{},rows=Object.keys(MOCK.d).filter(k=>par(k)==s.p).map(k=>({id:k.slice(s.p.length+1),...cp(MOCK.d[k])}));
-if(o.where){let[f,op,v]=o.where;rows=rows.filter(r=>op=='=='?r[f]==v:op=='>'?r[f]>v:true)}if(o.order){let[f,dir]=o.order;rows.sort((a,b)=>((a[f]||0)>(b[f]||0)?1:-1)*(dir=='desc'?-1:1))}if(o.limit)rows=rows.slice(0,o.limit);s.cb(rows)}
+if(o.where){let[f,op,v]=o.where;rows=rows.filter(r=>op=='=='?r[f]==v:op=='>'?r[f]>v:op=='in'?Array.isArray(v)&&v.includes(r[f]):true)}if(o.order){let[f,dir]=o.order;rows.sort((a,b)=>((a[f]||0)>(b[f]||0)?1:-1)*(dir=='desc'?-1:1))}if(o.limit)rows=rows.slice(0,o.limit);s.cb(rows,false)}
 function mW(p,o){MOCK.d[p]=o;if(MOCK.ch)MOCK.ch.postMessage({k:'w',p,o});mFire(p)}function mD(p){delete MOCK.d[p];if(MOCK.ch)MOCK.ch.postMessage({k:'d',p});mFire(p)}
 function mockInit(){try{MOCK.ch=new BroadcastChannel('rcmock');MOCK.ch.onmessage=e=>{let m=e.data;if(m.k=='w')MOCK.d[m.p]=m.o;else delete MOCK.d[m.p];mFire(m.p)}}catch(e){}}
 const MockAPI={TS:MOCK.TS,tsAt:ms=>ms,get:async p=>MOCK.d[p]?cp(MOCK.d[p]):null,set:async(p,o)=>mW(p,rts(o)),upd:async(p,o)=>mW(p,{...(MOCK.d[p]||{}),...rts(o)}),del:async p=>mD(p),add:async(c,o)=>{let id=rid();mW(c+'/'+id,rts(o));return id},
-doc:(p,cb)=>{let s={t:'d',p,cb};MOCK.subs.push(s);setTimeout(()=>cb(MOCK.d[p]?cp(MOCK.d[p]):null),0);return()=>{MOCK.subs=MOCK.subs.filter(x=>x!==s)}},
+batch:async ops=>{for(const op of ops){if(op.t=='del')mD(op.p);else if(op.t=='upd')mW(op.p,{...(MOCK.d[op.p]||{}),...rts(op.o)});else mW(op.p,rts(op.o))}},
+doc:(p,cb)=>{let s={t:'d',p,cb};MOCK.subs.push(s);setTimeout(()=>cb(MOCK.d[p]?cp(MOCK.d[p]):null,false),0);return()=>{MOCK.subs=MOCK.subs.filter(x=>x!==s)}},
 col:(c,cb,o)=>{let s={t:'c',p:c,cb,o};MOCK.subs.push(s);setTimeout(()=>mCol(s),0);return()=>{MOCK.subs=MOCK.subs.filter(x=>x!==s)}},
-txn:async(p,fn)=>{let cur=MOCK.d[p]?cp(MOCK.d[p]):null,r=fn(cur);if(!r)return false;mW(p,{...(cur||{}),...rts(r)});return true}};
-/* Firebase (compat) */
-const ldJs=u=>new Promise((ok,ko)=>{let s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>ko(new Error('script bloqué'));document.head.appendChild(s);setTimeout(()=>ko(new Error('délai dépassé')),9000)});
-async function ldFb(n){const V='9.23.0';try{await ldJs(`https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js`)}catch(e){await ldJs(`https://cdnjs.cloudflare.com/ajax/libs/firebase/${V}/firebase-${n}-compat.min.js`)}}
-async function fbInit(cfg){await ldFb('app');await ldFb('auth');await ldFb('firestore');
-firebase.initializeApp(cfg);const au=firebase.auth();if(!au.currentUser)await Promise.race([au.signInAnonymously(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('Pas de connexion Internet')),10000))]);DBX.uid=au.currentUser.uid;const fs=firebase.firestore(),dr=p=>fs.doc(p),
-nm=d=>{if(!d)return null;let o={};for(const k in d){let v=d[k];o[k]=v&&typeof v.toMillis=='function'?v.toMillis():v}return o};
-Object.assign(DBX,{TS:firebase.firestore.FieldValue.serverTimestamp(),tsAt:ms=>firebase.firestore.Timestamp.fromMillis(ms),get:async p=>{let s=await dr(p).get();return s.exists?nm(s.data()):null},set:(p,o)=>dr(p).set(o),upd:(p,o)=>dr(p).set(o,{merge:true}),del:p=>dr(p).delete(),add:async(c,o)=>(await fs.collection(c).add(o)).id,
-doc:(p,cb)=>dr(p).onSnapshot(s=>cb(s.exists?nm(s.data()):null),fsErr),col:(c,cb,o={})=>{let q=fs.collection(c);if(o.where)q=q.where(...o.where);if(o.order)q=q.orderBy(...o.order);if(o.limit)q=q.limit(o.limit);return q.onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...nm(d.data())}))),fsErr)},
-txn:(p,fn)=>fs.runTransaction(async t=>{let s=await t.get(dr(p)),cur=s.exists?nm(s.data()):null,r=fn(cur);if(!r)return false;t.set(dr(p),r,{merge:true});return true})})}
-function mpReady(){return MU.ready||(MU.ready=(async()=>{if(MOCKMODE){mockInit();let u=null;try{u=sessionStorage.getItem('rcuid')||(sessionStorage.setItem('rcuid',rid()),sessionStorage.getItem('rcuid'))}catch(e){}DBX.uid=u||rid();Object.assign(DBX,MockAPI);MU.mode='firebase';return true}
-if(typeof navigator!='undefined'&&navigator.onLine===false)throw new Error('Pas de connexion Internet');await fbInit(FIREBASE_CONFIG);MU.mode='firebase';
-await DBX.set('users/'+DBX.uid,{nick:'?',seen:DBX.TS,where:'lobby'});let u=await DBX.get('users/'+DBX.uid);if(u&&u.seen)DBX.off=u.seen-Date.now();return true})().catch(e=>{MU.ready=null;MU.mode='error';MU.err=fsMsg(e);throw e}))}
-function mpPres(){if(!MU.nick||!DBX.uid||MU.mode!='firebase')return;DBX.upd('users/'+DBX.uid,{nick:MU.nick,seen:DBX.TS,where:MU.where}).catch(()=>{})}
-setInterval(mpPres,60000);
-/* ---- compte (valable 7 jours) ---- */
+colAdded:(c,cb)=>{let seen=new Set();return MockAPI.col(c,rows=>{let nw=rows.filter(r=>!seen.has(r.id));nw.forEach(r=>seen.add(r.id));if(nw.length)cb(nw)})},
+txn:async(p,fn)=>{let cur=MOCK.d[p]?cp(MOCK.d[p]):null,r=fn(cur);if(!r)return false;mW(p,{...(cur||{}),...rts(r)});return true},
+runTxn:async fn=>{let ops=[],res=await fn({get:async p=>MOCK.d[p]?cp(MOCK.d[p]):null,set:(p,o)=>ops.push({t:'set',p,o}),upd:(p,o)=>ops.push({t:'upd',p,o}),del:p=>ops.push({t:'del',p})});if(res!==false)await MockAPI.batch(ops);return res}};
+
+/* Firebase (chargement parallèle + async=false pour respecter l'ordre) */
+const ldJs=u=>new Promise((ok,ko)=>{let s=document.createElement('script'),done=0;s.src=u;s.async=false;let tm=setTimeout(()=>{if(!done){done=1;ko(new Error('délai dépassé'))}},5000);s.onload=()=>{if(!done){done=1;clearTimeout(tm);ok()}};s.onerror=()=>{if(!done){done=1;clearTimeout(tm);ko(new Error('script bloqué'))}};document.head.appendChild(s)});
+async function ldFbAll(){const V='9.23.0',need=[['app',()=>!!window.firebase],['auth',()=>!!(window.firebase&&firebase.auth)],['firestore',()=>!!(window.firebase&&firebase.firestore)]];
+const from=base=>Promise.all(need.filter(([,ok])=>!ok()).map(([n])=>ldJs(`${base}/firebase-${n}-compat.js`)));
+try{await from(`https://www.gstatic.com/firebasejs/${V}`)}catch(e){await from(`https://cdnjs.cloudflare.com/ajax/libs/firebase/${V}`)}}
+
+async function fbInit(cfg){
+  await ldFbAll();
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  const au=firebase.auth();
+  let user=au.currentUser||await new Promise((res,rej)=>{let tm=setTimeout(()=>rej(new Error('Pas de connexion Internet')),10000),u=au.onAuthStateChanged(x=>{u();clearTimeout(tm);res(x)},e=>{u();clearTimeout(tm);rej(e)})});
+  if(!user){let cr=await Promise.race([au.signInAnonymously(),new Promise((_,ko)=>setTimeout(()=>ko(new Error('Pas de connexion Internet')),10000))]);user=cr.user}
+  DBX.uid=user.uid;
+  const fs=firebase.firestore();
+  try{fs.settings({ignoreUndefinedProperties:true})}catch(e){}
+  const dr=p=>fs.doc(p),nm=d=>{if(!d)return null;let o={};for(const k in d){let v=d[k];o[k]=v&&typeof v.toMillis=='function'?v.toMillis():v}return o};
+  const snapData=doc=>nm(doc.data({serverTimestamps:'estimate'}));
+  Object.assign(DBX,{
+    TS:firebase.firestore.FieldValue.serverTimestamp(),
+    tsAt:ms=>firebase.firestore.Timestamp.fromMillis(ms),
+    get:async p=>{let s=await dr(p).get();return s.exists?snapData(s):null},
+    set:(p,o)=>dr(p).set(o),
+    upd:(p,o)=>dr(p).set(o,{merge:true}),
+    del:p=>dr(p).delete(),
+    add:async(c,o)=>(await fs.collection(c).add(o)).id,
+    batch:ops=>{let b=fs.batch();for(const op of ops){let r=dr(op.p);if(op.t=='del')b.delete(r);else if(op.t=='upd')b.set(r,op.o,{merge:true});else b.set(r,op.o)}return b.commit()},
+    doc:(p,cb)=>dr(p).onSnapshot(s=>cb(s.exists?snapData(s):null,s.metadata.hasPendingWrites),fsErr),
+    col:(c,cb,o={})=>{let q=fs.collection(c);if(o.where)q=q.where(...o.where);if(o.order)q=q.orderBy(...o.order);if(o.limit)q=q.limit(o.limit);return q.onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...snapData(d)})),s.metadata.hasPendingWrites),fsErr)},
+    colAdded:(c,cb)=>fs.collection(c).onSnapshot(s=>{let nw=[];s.docChanges().forEach(ch=>{if(ch.type=='added')nw.push({id:ch.doc.id,...snapData(ch.doc)})});if(nw.length)cb(nw)},fsErr),
+    txn:(p,fn)=>fs.runTransaction(async t=>{let s=await t.get(dr(p)),cur=s.exists?snapData(s):null,r=fn(cur);if(!r)return false;t.set(dr(p),r,{merge:true});return true}),
+    runTxn:fn=>fs.runTransaction(t=>fn({get:async p=>{let s=await t.get(dr(p));return s.exists?snapData(s):null},set:(p,o)=>t.set(dr(p),o),upd:(p,o)=>t.set(dr(p),o,{merge:true}),del:p=>t.delete(dr(p))}))
+  });
+}
+
+function mpReady(){return MU.ready||(MU.ready=(async()=>{
+  if(MOCKMODE){mockInit();let u=null;try{u=sessionStorage.getItem('rcuid')||(sessionStorage.setItem('rcuid',rid()),sessionStorage.getItem('rcuid'))}catch(e){}DBX.uid=u||rid();Object.assign(DBX,MockAPI);MU.mode='firebase';return true}
+  if(typeof navigator!='undefined'&&navigator.onLine===false)throw new Error('Pas de connexion Internet');
+  await fbInit(FIREBASE_CONFIG);
+  MU.mode='firebase';
+  return true
+})().catch(e=>{MU.ready=null;MU.mode='error';MU.err=fsMsg(e);throw e}))}
+
+// Préchargement silencieux en tâche de fond
+if(!MOCKMODE&&(typeof navigator=='undefined'||navigator.onLine!==false)){
+  setTimeout(()=>{if(!MU.ready)mpReady().catch(()=>{})},1500);
+}
+
+function mpPres(force){
+  if(!MU.nick||!DBX.uid||MU.mode!='firebase')return;
+  if(!force&&(document.hidden||!(MU.inMulti||LV.on||PM.id)||Date.now()-MU._pAt<60000))return;
+  MU._pAt=Date.now();MU._pSent=Date.now();
+  DBX.upd('users/'+DBX.uid,{nick:MU.nick,seen:DBX.TS,where:MU.where}).catch(()=>{});
+}
+setInterval(()=>mpPres(false),90000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(MU.inMulti||LV.on||PM.id))mpPres(true)});
+
+/* ---- compte (valable 7 jours + cache local instantané) ---- */
 const DAYS7=7*864e5,nkey=v=>v.toLowerCase();
-async function mpAccount(){let a=await DBX.get('accounts/'+DBX.uid);if(a&&a.expires>DBX.now()){MU.nick=a.nick;MU.exp=a.expires;try{sessionStorage.setItem('rcnick',a.nick)}catch(e){}return}
-if(a){await DBX.del('accounts/'+DBX.uid).catch(()=>{});if(a.nick)await DBX.del('nicks/'+nkey(a.nick)).catch(()=>{});notify('Ton compte a expiré (7 jours) : crée-en un nouveau','info')}MU.nick='';MU.exp=0}
+const accLoadCache=()=>{try{let c=JSON.parse(localStorage.getItem('rcacc')||'null');return c&&c.uid==DBX.uid&&c.exp>DBX.now()?c:null}catch(e){return null}};
+const accSaveCache=()=>{try{localStorage.setItem('rcacc',JSON.stringify({uid:DBX.uid,nick:MU.nick,exp:MU.exp}))}catch(e){}};
+const accClearCache=()=>{try{localStorage.removeItem('rcacc')}catch(e){}};
+
+async function mpAccount(){
+  let a=await DBX.get('accounts/'+DBX.uid);
+  if(a&&a.expires>DBX.now()){MU.nick=a.nick;MU.exp=a.expires;accSaveCache();return true}
+  if(a){DBX.batch([{t:'del',p:'accounts/'+DBX.uid},...(a.nick?[{t:'del',p:'nicks/'+nkey(a.nick)}]:[])]).catch(()=>{});notify('Ton compte a expiré (7 jours) : crée-en un nouveau','info')}
+  MU.nick='';MU.exp=0;accClearCache();return false
+}
 const nickOk=v=>/^[A-Za-zÀ-ÿ0-9_\- ]{3,16}$/.test(v)&&v.trim()==v;
-async function mpSetNick(){let v=($('#mpnick').value||'').trim(),er=$('#mperr');if(!nickOk(v)){er.textContent='3 à 16 caractères : lettres, chiffres, espace, _ ou -';return}$('#mpbtn').disabled=true;er.textContent='';
-try{let k=nkey(v),n=await DBX.get('nicks/'+k),now=DBX.now();if(n&&n.expires>now&&n.uid!=DBX.uid){er.textContent='Ce pseudo est déjà pris, choisis-en un autre';$('#mpbtn').disabled=false;return}
-let exp=now+DAYS7;await DBX.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(exp)});await DBX.set('accounts/'+DBX.uid,{nick:v,created:DBX.TS,expires:DBX.tsAt(exp)});MU.nick=v;MU.exp=exp;try{sessionStorage.setItem('rcnick',v)}catch(e){}
-notify('Compte créé, bienvenue '+v+' ! (valable 7 jours)','win');mpSubs();mpPres();mpUI()}catch(e){er.textContent=fsMsg(e);$('#mpbtn').disabled=false}}
-function mpRenameDlg(){if(PM.id||LV.on)return toast('Quitte la table avant de changer de pseudo');dlgOpen('Changer de pseudo',`<label class="lbl">Nouveau pseudo</label><input id="dnick" maxlength="16" value="${esc(MU.nick)}">`,'Enregistrer',async()=>{let v=($('#dnick').value||'').trim();if(!nickOk(v))return '3 à 16 caractères : lettres, chiffres, espace, _ ou -';
-let k=nkey(v),old=nkey(MU.nick),n=await DBX.get('nicks/'+k);if(n&&n.expires>DBX.now()&&n.uid!=DBX.uid)return 'Ce pseudo est déjà pris';await DBX.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(MU.exp)});if(k!=old)await DBX.del('nicks/'+old).catch(()=>{});await DBX.upd('accounts/'+DBX.uid,{nick:v});MU.nick=v;mpPres();mpUI();notify('Pseudo modifié','win')})}
-function mpDeleteDlg(){if(PM.id||LV.on)return toast('Quitte la table avant de supprimer ton compte');dlgOpen('Supprimer mon compte','<p class="info">Ton pseudo sera libéré et tu devras en créer un nouveau pour rejouer en multijoueur. Ton solde de jeu n’est pas supprimé.</p>','Supprimer',async()=>{await DBX.del('accounts/'+DBX.uid);await DBX.del('nicks/'+nkey(MU.nick)).catch(()=>{});DBX.del('users/'+DBX.uid).catch(()=>{});MU.nick='';MU.exp=0;mpUI();notify('Compte supprimé','info')})}
-/* ---- pages multijoueur ---- */
-function mpSubs(){if(MU.subs.length||!MU.nick)return;MU.subs.push(DBX.col('users',rows=>{MU.seen={};rows.forEach(r=>MU.seen[r.id]=r.seen||DBX.now());MU.online=rows.filter(r=>DBX.now()-(r.seen||DBX.now())<150000&&r.nick&&r.nick!='?');mpOnUI()},{order:['seen','desc'],limit:60}));
-MU.subs.push(DBX.col('chat',rows=>{MU.chat=rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-40);chatUI()},{order:['ts','desc'],limit:40}))}
+
+async function mpSetNick(){
+  let v=($('#mpnick').value||'').trim(),er=$('#mperr');
+  if(!nickOk(v)){er.textContent='3 à 16 caractères : lettres, chiffres, espace, _ ou -';return}
+  $('#mpbtn').disabled=true;er.textContent='';
+  try{
+    let k=nkey(v),now=DBX.now(),exp=now+DAYS7;
+    let ok=await DBX.runTxn(async t=>{
+      let n=await t.get('nicks/'+k);
+      if(n&&n.expires>now&&n.uid!=DBX.uid)return false;
+      t.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(exp)});
+      t.set('accounts/'+DBX.uid,{nick:v,created:DBX.TS,expires:DBX.tsAt(exp)});
+      return true;
+    });
+    if(!ok){er.textContent='Ce pseudo est déjà pris, choisis-en un autre';$('#mpbtn').disabled=false;return}
+    MU.nick=v;MU.exp=exp;accSaveCache();
+    notify('Compte créé, bienvenue '+v+' ! (valable 7 jours)','win');
+    mpSubs({chat:true});mpPres(true);mpUI();
+  }catch(e){er.textContent=fsMsg(e);$('#mpbtn').disabled=false}
+}
+
+function mpRenameDlg(){
+  if(PM.id||LV.on)return toast('Quitte la table avant de changer de pseudo');
+  dlgOpen('Changer de pseudo',`<label class="lbl">Nouveau pseudo</label><input id="dnick" maxlength="16" value="${esc(MU.nick)}">`,'Enregistrer',async()=>{
+    let v=($('#dnick').value||'').trim();if(!nickOk(v))return '3 à 16 caractères : lettres, chiffres, espace, _ ou -';
+    let k=nkey(v),old=nkey(MU.nick);
+    let ok=await DBX.runTxn(async t=>{
+      let n=await t.get('nicks/'+k);
+      if(n&&n.expires>DBX.now()&&n.uid!=DBX.uid)return false;
+      t.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(MU.exp)});
+      if(k!=old)t.del('nicks/'+old);
+      t.upd('accounts/'+DBX.uid,{nick:v});
+      return true;
+    });
+    if(!ok)return 'Ce pseudo est déjà pris';
+    MU.nick=v;accSaveCache();mpPres(true);mpUI();notify('Pseudo modifié','win');
+  });
+}
+
+function mpDeleteDlg(){
+  if(PM.id||LV.on)return toast('Quitte la table avant de supprimer ton compte');
+  dlgOpen('Supprimer mon compte','<p class="info">Ton pseudo sera libéré et tu devras en créer un nouveau pour rejouer en multijoueur. Ton solde de jeu n’est pas supprimé.</p>','Supprimer',async()=>{
+    await DBX.batch([{t:'del',p:'accounts/'+DBX.uid},{t:'del',p:'nicks/'+nkey(MU.nick)},{t:'del',p:'users/'+DBX.uid}]);
+    MU.nick='';MU.exp=0;accClearCache();mpSubsOff();mpUI();notify('Compte supprimé','info');
+  });
+}
+
+/* ---- abonnements ciblés (plus de listeners inutiles en solo) ---- */
+function mpSubs(o={}){
+  if(!MU.nick)return;
+  if(!MU.usersU){
+    MU.usersU=DBX.col('users',(rows,pending)=>{
+      MU.seen={};
+      rows.forEach(r=>{
+        MU.seen[r.id]=r.seen||DBX.now();
+        if(!pending&&r.id==DBX.uid&&MU._pSent&&r.seen){DBX.off=r.seen-Math.round((MU._pSent+Date.now())/2);MU._pSent=0}
+      });
+      MU.online=rows.filter(r=>DBX.now()-(r.seen||DBX.now())<180000&&r.nick&&r.nick!='?');
+      mpOnUI();
+    },{order:['seen','desc'],limit:50});
+  }
+  if(o.chat&&!MU.chatU){
+    MU.chatU=DBX.col('chat',rows=>{MU.chat=rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-40);chatUI()},{order:['ts','desc'],limit:40});
+  }else if(o.chat===false&&MU.chatU){
+    MU.chatU();MU.chatU=null;
+  }
+}
+function mpSubsOff(){
+  MU.inMulti=false;
+  if(MU.usersU){MU.usersU();MU.usersU=null}
+  if(MU.chatU){MU.chatU();MU.chatU=null}
+}
+
 function mpOnUI(){let e=$('#mpon');if(e)e.innerHTML=MU.online.map(u=>`<span class="mpu">${esc(u.nick||'?')}${u.id==DBX.uid?' (toi)':''}</span>`).join('')||'<span class="lab">Personne en ligne</span>';let c=$('#mpcnt');if(c)c.textContent=MU.online.length}
 function chatUI(){let e=$('#chat');if(!e)return;let st=e.scrollTop+e.clientHeight>=e.scrollHeight-30;e.innerHTML=MU.chat.map(m=>`<div><b>${esc(m.nick||'?')}</b> ${esc(m.text||'')}</div>`).join('')||'<div class="lab">Dis bonjour 👋</div>';if(st)e.scrollTop=e.scrollHeight}
 function chatSend(){let i=$('#chin'),t=(i.value||'').trim().slice(0,160);if(!t)return;i.value='';DBX.add('chat',{nick:MU.nick,uid:DBX.uid,text:t,ts:DBX.TS})}
-async function mpEnter(){MU.where='lobby';MU.loading=true;mpUI();try{await mpReady();await mpAccount()}catch(e){MU.loading=false;mpUI();return}MU.loading=false;mpSubs();mpPres();mpUI();pmRecover()}
+
+async function mpEnter(){
+  MU.inMulti=true;MU.where='lobby';MU.loading=true;mpUI();
+  try{
+    await mpReady();
+    let cached=accLoadCache();
+    if(cached){
+      MU.nick=cached.nick;MU.exp=cached.exp;MU.loading=false;
+      mpSubs({chat:true});mpPres(true);mpUI();pmRecover();
+      mpAccount().then(ok=>{if(!ok&&MU.inMulti){mpSubsOff();mpUI()}}).catch(()=>{});
+      return;
+    }
+    await mpAccount();
+  }catch(e){MU.loading=false;mpUI();return}
+  MU.loading=false;mpSubs({chat:true});mpPres(true);mpUI();pmRecover();
+}
 function mpRetry(){MU.ready=null;MU.mode='';MU.err='';mpEnter()}
+
 function mpUI(){let el=$('#mpc');if(!el)return;
 if(MU.mode=='error'){el.innerHTML=`<div class="sset mpgate"><div style="font-size:48px">📡</div><h2 style="color:#fff">Connexion impossible</h2><p class="info" style="color:#f87171">${esc(MU.err||'Erreur de connexion')}</p><p class="info">Le multijoueur a besoin d’Internet (Firebase). Vérifie ton Wi-Fi ou ta 4G puis réessaie. Il ne fonctionne pas depuis claude.ai : héberge le fichier (Firebase Hosting, GitHub Pages…).</p><button class="g" style="width:100%;padding:14px" onclick="mpRetry()">Réessayer</button></div>`;return}
 if(MU.loading||!MU.ready){el.innerHTML='<div class="sset mpgate"><div style="font-size:48px">⏳</div><h2 style="color:#fff">Connexion…</h2><p class="info">Connexion aux serveurs multijoueur</p></div>';return}
@@ -820,40 +960,74 @@ el.innerHTML=`<div class="mphead"><div class="mpav" style="background:${hue(MU.n
 <div id="mpsub"></div>
 <div class="sset" style="margin-top:14px"><div class="lbl">💬 Chat général</div><div class="chat" id="chat"></div><div class="row" style="flex-direction:row;margin:0"><input id="chin" maxlength="160" placeholder="Écris un message…" onkeydown="if(event.key=='Enter')chatSend()" style="flex:1;width:auto"><button class="g" onclick="chatSend()">Envoyer</button></div></div>`;
 mpOnUI();chatUI();if(MU.view=='poker')pmLobby()}
-/* ===== ROULETTE LIVE ===== */
-const LV={on:0,want:0,st:null,spun:-1,done:-1,lock:null,players:[],ub:null,subs:[],tk:0,adv:0,saveT:0,cur:-1},LVT={bet:20000,spin:9000,result:7000};
+
+/* ===== ROULETTE LIVE (leader élu, zéro collision) ===== */
+const LV={on:0,want:0,st:null,spun:-1,done:-1,lock:null,players:[],ub:null,subs:[],tk:0,adv:0,saveT:0,cur:-1,lastKey:'',lastBetRound:-1,initDone:0},LVT={bet:20000,spin:9000,result:7000};
 const rlPay=(b,n)=>{let p=0;for(const k in b){if(k[0]=='n'){if(+k.slice(1)==n)p+=b[k]*36}else if(OUT[k][1](n))p+=b[k]*OUT[k][2]}return p};
 function lvLock(){if(LV.on&&(!LV.st||LV.st.phase!='bet')){toast('Mises fermées : attends le prochain tour');return true}return false}
 function lvGuard(i){let keep=i==1&&LV.want;if(LV.on&&!keep)lvLeave();LV.want=0}
 function openLive(){if(!MU.nick)return gp("multi");LV.want=1;openGame(1);LV.want=0;LV.on=1;$('#g1').classList.add('live');$('#gtt1').textContent='Roulette Live 🔴';MU.where='live';lvJoin()}
-async function lvJoin(){await mpReady();mpSubs();mpPres();RL.b={};RL.h=[];rlT();LV.st=null;LV.spun=LV.done=LV.cur=-1;LV.lock=null;
-LV.subs.push(DBX.doc('live/roulette',lvState));await DBX.txn('live/roulette',cur=>cur?null:{round:1,phase:'bet',start:DBX.TS,result:-1,hist:[]});LV.tk=setInterval(lvTick,250)}
-function lvLeave(){if(!LV.on)return;LV.on=0;LV.subs.forEach(u=>u());LV.subs=[];if(LV.ub)LV.ub();LV.ub=null;clearInterval(LV.tk);clearTimeout(LV.saveT);$('#g1').classList.remove('live');$('#gtt1').textContent='Roulette';MU.where='lobby';mpPres();RL.b={};RL.h=[];rlT()}
-function lvState(d){if(!d||!LV.on||!d.start)return;let prev=LV.st;LV.st=d;
-if(!prev||prev.round!=d.round){if(LV.ub)LV.ub();LV.players=[];LV.ub=DBX.col('rbets',rows=>{LV.players=rows;lvPUI()},{where:['round','==',d.round]});if(prev)DBX.del('rbets/'+prev.round+'_'+DBX.uid).catch(()=>{})}
-let off=Math.max(0,DBX.now()-d.start);
-if(d.phase=='bet'&&LV.cur!=d.round){LV.cur=d.round;RL.win=-1;$('#rm').textContent='Place tes mises !'}
-if(d.phase=='spin'&&LV.spun!=d.round){LV.spun=d.round;LV.lock=cp(RL.b);lvSaveNow();lvAnim(d.result,LVT.spin,off)}
-if(d.phase=='result'&&LV.done!=d.round){let late=LV.spun!=d.round;LV.done=d.round;LV.spun=d.round;if(late){let i=W.indexOf(d.result);RL.on=0;RL.win=d.result;RL.rel=i*SG;RL.th=((-i*SG)%TAU+TAU)%TAU}lvSettle(d)}
-lvHist(d);lvPUI()}
+async function lvJoin(){
+  pmLobbyOff();await mpReady();mpSubs({chat:false});mpPres(true);
+  RL.b={};RL.h=[];rlT();LV.st=null;LV.spun=LV.done=LV.cur=-1;LV.lock=null;LV.lastKey='';LV.lastBetRound=-1;LV.initDone=0;
+  LV.subs.push(DBX.doc('live/roulette',lvState));
+  LV.tk=setInterval(lvTick,250);
+}
+function lvLeave(){if(!LV.on)return;LV.on=0;LV.subs.forEach(u=>u());LV.subs=[];if(LV.ub)LV.ub();LV.ub=null;clearInterval(LV.tk);clearTimeout(LV.saveT);$('#g1').classList.remove('live');$('#gtt1').textContent='Roulette';MU.where='lobby';mpPres(true);RL.b={};RL.h=[];rlT()}
+function lvState(d){
+  if(!LV.on)return;
+  if(!d){if(!LV.initDone){LV.initDone=1;DBX.txn('live/roulette',cur=>cur?null:{round:1,phase:'bet',start:DBX.TS,result:-1,hist:[]}).catch(()=>{})}return}
+  if(!d.start)return;
+  let prev=LV.st;LV.st=d;
+  if(!prev||prev.round!=d.round){
+    if(LV.ub)LV.ub();LV.players=[];LV.lastKey='';
+    LV.ub=DBX.col('rbets',rows=>{LV.players=rows;lvPUI()},{where:['round','==',d.round]});
+    if(prev&&LV.lastBetRound==prev.round){DBX.del('rbets/'+prev.round+'_'+DBX.uid).catch(()=>{});LV.lastBetRound=-1}
+  }
+  let off=Math.max(0,DBX.now()-d.start);
+  if(d.phase=='bet'&&LV.cur!=d.round){LV.cur=d.round;RL.win=-1;$('#rm').textContent='Place tes mises !'}
+  if(d.phase=='spin'&&LV.spun!=d.round){LV.spun=d.round;LV.lock=cp(RL.b);lvSaveNow();lvAnim(d.result,LVT.spin,off)}
+  if(d.phase=='result'&&LV.done!=d.round){let late=LV.spun!=d.round;LV.done=d.round;LV.spun=d.round;if(late){let i=W.indexOf(d.result);RL.on=0;RL.win=d.result;RL.rel=i*SG;RL.th=((-i*SG)%TAU+TAU)%TAU}lvSettle(d)}
+  lvHist(d);lvPUI();
+}
 function lvHist(d){let h=(d.hist||[]).slice(d.phase=='result'?0:1);RL.hist=h;$('#rh').innerHTML='Derniers : '+h.slice(0,14).map(x=>`<b style="color:${x==0?'#4f4':RED.has(x)?'#f66':'#fff'}">${x}</b>`).join(' ')}
 function lvAnim(n,D,off){RL.on=1;RL.win=-1;let i=W.indexOf(n),t0=performance.now()-off,th0=RL.th,Kw=2,Kb=8,ph0=i*SG+th0+TAU*(Kw+Kb);
 (function f(now){let p=Math.min(1,(now-t0)/D),thw=th0+TAU*Kw*(1-Math.pow(1-p,2)),a=ph0-TAU*Kb*(1-Math.pow(1-p,2.5)),q=Math.max(0,Math.min(1,(p-.6)/.4)),ramp=sm(Math.min(1,q*3)),r=160-29*sm(q)+4*Math.sin(q*30)*Math.pow(1-q,2)*ramp;a+=SG*.4*Math.sin(q*24)*Math.pow(1-q,2)*ramp;drawW(thw,{a,r});
 if(p<1)return requestAnimationFrame(f);RL.th=thw%TAU;RL.rel=i*SG;RL.on=0;RL.win=n;rlT()})(performance.now())}
 function lvSettle(d){let n=d.result,b=LV.lock||{},t=Object.values(b).reduce((a,x)=>a+x,0),pay=rlPay(b,n);
 if(t>0){chg(pay);if(pay>t)gW(1,pay-t);RL.last=cp(b);notify(pay>t?`Numéro ${n} : tu gagnes ${fm(pay-t)} !`:pay==t?`Numéro ${n} : mise rendue`:`Numéro ${n} : tu perds ${fm(t-pay)}`,pay>t?'win':pay==t?'info':'err')}
-$('#rm').textContent=`Numéro ${n} ${n?(RED.has(n)?'rouge':'noir'):'vert'} · `+(t?(pay>t?'Gagné +'+fm(pay-t):pay==t?'Mise rendue':'Perdu '+fm(t-pay)):'Pas de mise');RL.b={};RL.h=[];LV.lock=null;rlT()}
-function lvSave(){if(!LV.on)return;clearTimeout(LV.saveT);LV.saveT=setTimeout(lvSaveNow,500)}
-function lvSaveNow(){if(!LV.on||!LV.st)return;let t=rlSum(),id='rbets/'+LV.st.round+'_'+DBX.uid;if(t>0)DBX.set(id,{round:LV.st.round,uid:DBX.uid,nick:MU.nick,bets:cp(RL.b),total:t,ts:DBX.TS});else DBX.del(id).catch(()=>{})}
-function lvTick(){let s=LV.st;if(!s||!s.start)return;let now=DBX.now(),t=now-s.start,dur=LVT[s.phase],left=Math.max(0,dur-t);
-let ph=$('#lvph');if(ph)ph.textContent={bet:'🟢 Mises ouvertes',spin:'🎡 La roue tourne…',result:'🏁 Résultat'}[s.phase];let tm=$('#lvtm');if(tm)tm.textContent=Math.ceil(left/1000)+' s';let f=$('#lvfill');if(f)f.style.width=(100*Math.min(1,t/dur))+'%';
-if(left<=0&&!LV.adv){LV.adv=1;setTimeout(()=>lvAdv(s.round,s.phase).catch(()=>{}).then(()=>{setTimeout(()=>LV.adv=0,800)}),Math.random()*500)}}
+$('#rm').textContent=`Numéro ${n} ${n?(RED.has(n)?'rouge':'noir'):'vert'} · `+(t?(pay>t?'Gagné +'+fm(pay-t):pay==t?'Mise rendue':'Perdu '+fm(t-pay)):'Pas de mise');RL.b={};RL.h=[];LV.lock=null;LV.lastKey='';rlT()}
+function lvSave(){if(!LV.on)return;clearTimeout(LV.saveT);LV.saveT=setTimeout(lvSaveNow,350)}
+function lvSaveNow(){
+  clearTimeout(LV.saveT);if(!LV.on||!LV.st)return;
+  let t=rlSum(),key=LV.st.round+':'+JSON.stringify(RL.b);if(key==LV.lastKey)return;LV.lastKey=key;
+  let id='rbets/'+LV.st.round+'_'+DBX.uid;
+  if(t>0){LV.lastBetRound=LV.st.round;DBX.set(id,{round:LV.st.round,uid:DBX.uid,nick:MU.nick,bets:cp(RL.b),total:t,ts:DBX.TS}).catch(()=>{})}
+  else if(LV.lastBetRound==LV.st.round){LV.lastBetRound=-1;DBX.del(id).catch(()=>{})}
+}
+function lvLeaderIdx(){let ids=MU.online.filter(u=>u.where=='live').map(u=>u.id);if(!ids.includes(DBX.uid))ids.push(DBX.uid);ids.sort();return ids.indexOf(DBX.uid)}
+function lvTick(){
+  let s=LV.st;if(!s||!s.start)return;let now=DBX.now(),t=now-s.start,dur=LVT[s.phase],left=Math.max(0,dur-t);
+  let ph=$('#lvph');if(ph)ph.textContent={bet:'🟢 Mises ouvertes',spin:'🎡 La roue tourne…',result:'🏁 Résultat'}[s.phase];
+  let tm=$('#lvtm');if(tm)tm.textContent=Math.ceil(left/1000)+' s';
+  let f=$('#lvfill');if(f)f.style.width=(100*Math.min(1,t/dur))+'%';
+  if(left<=0&&!LV.adv){
+    LV.adv=1;
+    let idx=lvLeaderIdx(),delay=idx===0?40+Math.random()*120:Math.min(6000,1500+idx*1000+Math.random()*400);
+    setTimeout(()=>{
+      let c=LV.st;
+      if(LV.on&&c&&c.round==s.round&&c.phase==s.phase){lvAdv(s.round,s.phase).catch(()=>{})}
+      setTimeout(()=>{LV.adv=0},800);
+    },delay);
+  }
+}
 async function lvAdv(round,phase){await DBX.txn('live/roulette',cur=>{if(!cur||cur.round!=round||cur.phase!=phase)return null;
 if(phase=='bet'){let r=R(37);return{phase:'spin',start:DBX.TS,result:r,hist:[r,...(cur.hist||[])].slice(0,20)}}if(phase=='spin')return{phase:'result',start:DBX.TS};return{round:cur.round+1,phase:'bet',start:DBX.TS,result:-1}})}
 function lvPUI(){let el=$('#lvp');if(!el)return;let s=LV.st,res=s&&s.phase=='result'?s.result:-1;
 el.innerHTML=`<span><b>👥 ${LV.players.length}</b> joueur${LV.players.length>1?'s':''} · mises de ce tour</span>`+LV.players.map(p=>{let t=p.total||0,pay=res>=0?rlPay(p.bets||{},res):-1;return`<span class="${p.uid==DBX.uid?'me':''}">${esc(p.nick||'?')} · ${fm(t)}${pay>=0?` <b class="${pay>t?'w':pay<t?'l':''}">${pay>t?'+'+fm(pay-t):pay==t?'=':'-'+fm(t-pay)}</b>`:''}</span>`}).join('')}
-/* ===== POKER MULTIJOUEUR : SALONS ===== */
-const PMB=[2,10,50,200],PMT=25000,PM={id:null,t:null,host:false,E:null,mine:null,subs:[],seated:false,joining:false,me:-1,outDone:0,key:'',lastStack:0,tm:0,seenB:0};
+
+/* ===== POKER MULTIJOUEUR : SALONS (WriteBatch + docChanges + updates partiels) ===== */
+const PMB=[2,10,50,200],PMT=25000,PM={id:null,t:null,host:false,E:null,mine:null,subs:[],seated:false,joining:false,me:-1,outDone:0,key:'',lastStack:0,tm:0,seenB:0,_batch:false,_dirty:false};
 const pmc=a=>a.map(n=>({r:n>>2,s:n&3,f:0})),pmNew=(uid,nick,stack,ready)=>({uid,nick,stack,bet:0,tot:0,fold:true,allin:false,acted:false,tmo:0,leaving:false,ready:!!ready});
 async function pwHash(id,p){if(!p)return '';try{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of id+':'+p)h=(h*131+c.charCodeAt(0))>>>0;return 'x'+h}}
 function pmLog(m){let E=PM.E;E.log.push(m);if(E.log.length>12)E.log.shift()}
@@ -862,15 +1036,23 @@ const pmLive=()=>PM.E.seats.map((s,j)=>s&&!s.fold?j:-1).filter(j=>j>=0),pmMax=()
 const pmFrom=(i,l)=>l.length?(l.find(j=>j>i)??l[0]):-1,pmAlive=()=>PM.E.seats.map((s,i)=>s&&s.stack>0&&!s.leaving?i:-1).filter(i=>i>=0);
 function pmNextAct(i){let E=PM.E;for(let k=1;k<=6;k++){let j=(i+k)%6,s=E.seats[j];if(s&&!s.fold&&!s.allin&&s.stack>0)return j}return -1}
 function pmSetTurn(){PM.E.turnEnd=DBX.now()+PMT}
-function pmPub(){let E=PM.E;if(!E)return Promise.resolve();return DBX.set('tables/'+PM.id,{name:E.name,desc:E.desc||'',pw:E.pw||'',max:E.max,host:DBX.uid,hostNick:MU.nick,bb:E.bb,buy:E.buy,status:E.status,hb:DBX.TS,seats:E.seats.map(s=>s?{uid:s.uid,nick:s.nick,stack:s.stack,bet:s.bet,tot:s.tot,fold:s.fold,allin:s.allin,leaving:s.leaving,ready:s.ready}:null),dealer:E.dealer,hand:E.hand,street:E.street,board:E.board,turn:E.turn,turnEnd:E.turnEnd||0,lr:E.lr,pot:E.status=='playing'?pmPot():(E.lastPot||0),log:E.log.slice(-8),out:E.out,res:E.res||'',show:E.show||{},win:E.winners||[]}).catch(fsErr)}
+function pmSnap(full){let E=PM.E,dyn={status:E.status,hb:DBX.TS,seats:E.seats.map(s=>s?{uid:s.uid,nick:s.nick,stack:s.stack,bet:s.bet,tot:s.tot,fold:s.fold,allin:s.allin,leaving:s.leaving,ready:s.ready}:null),dealer:E.dealer,hand:E.hand,street:E.street,board:E.board,turn:E.turn,turnEnd:E.turnEnd||0,lr:E.lr,pot:E.status=='playing'?pmPot():(E.lastPot||0),log:E.log.slice(-8),out:E.out,res:E.res||'',show:E.show||{},win:E.winners||[]};
+if(!full)return dyn;return{name:E.name,desc:E.desc||'',pw:E.pw||'',max:E.max,host:DBX.uid,hostNick:MU.nick,bb:E.bb,buy:E.buy,...dyn}}
+function pmPub(full){let E=PM.E;if(!E)return Promise.resolve();if(PM._batch&&!full){PM._dirty=true;return Promise.resolve()}E.hbT=DBX.now();let d=pmSnap(full);return(full?DBX.set('tables/'+PM.id,d):DBX.upd('tables/'+PM.id,d)).catch(fsErr)}
 function pmResetReady(){PM.E.seats.forEach(s=>{if(s)s.ready=s.uid==DBX.uid})}
 function pmClean(){let E=PM.E;E.seats.forEach((s,i)=>{if(!s)return;if(s.leaving||(s.stack<=0&&s.uid!=DBX.uid)){E.out[s.uid]=s.stack;E.seats[i]=null}})}
-function pmStartHand(){let E=PM.E;if(!E||E.status=='closed')return;clearTimeout(E.nt);pmClean();let al=pmAlive();if(al.length<2){E.status='lobby';E.turn=-1;E.board=[];E.show=null;E.winners=[];pmResetReady();pmLog('Salon en attente : il faut 2 joueurs prêts');pmPub();return}
-E.status='playing';E.hand++;E.res='';E.show=null;E.winners=[];E.street=0;E.board=[];E.hole={};E.lr=E.bb;E.lastPot=0;E.deck=deck().map(c=>c.r*4+c.s);
-E.seats.forEach(s=>{if(s){s.bet=0;s.tot=0;s.allin=false;s.acted=false;s.fold=!(s.stack>0&&!s.leaving)}});
-E.dealer=E.dealer<0?al[0]:pmFrom(E.dealer,al);let hu=al.length==2,sbi=hu?E.dealer:pmFrom(E.dealer,al),bbi=pmFrom(sbi,al);pmPost(sbi,E.sb);pmPost(bbi,E.bb);
-al.forEach(i=>{let u=E.seats[i].uid,h=[E.deck.pop(),E.deck.pop()];E.hole[u]=h;DBX.set('tables/'+PM.id+'/hands/'+u,{hand:E.hand,c:h}).catch(fsErr)});
-pmLog('Main #'+E.hand);E.turn=pmNextAct(bbi);if(E.turn<0){E.turn=-1;pmPub();setTimeout(pmStreet,1100);return}pmSetTurn();pmPub()}
+function pmStartHand(){
+  let E=PM.E;if(!E||E.status=='closed')return;clearTimeout(E.nt);pmClean();let al=pmAlive();
+  if(al.length<2){E.status='lobby';E.turn=-1;E.board=[];E.show=null;E.winners=[];pmResetReady();pmLog('Salon en attente : il faut 2 joueurs prêts');pmPub();return}
+  E.status='playing';E.hand++;E.res='';E.show=null;E.winners=[];E.street=0;E.board=[];E.hole={};E.lr=E.bb;E.lastPot=0;E.deck=deck().map(c=>c.r*4+c.s);
+  E.seats.forEach(s=>{if(s){s.bet=0;s.tot=0;s.allin=false;s.acted=false;s.fold=!(s.stack>0&&!s.leaving)}});
+  E.dealer=E.dealer<0?al[0]:pmFrom(E.dealer,al);let hu=al.length==2,sbi=hu?E.dealer:pmFrom(E.dealer,al),bbi=pmFrom(sbi,al);pmPost(sbi,E.sb);pmPost(bbi,E.bb);
+  let ops=[];
+  al.forEach(i=>{let u=E.seats[i].uid,h=[E.deck.pop(),E.deck.pop()];E.hole[u]=h;ops.push({t:'set',p:'tables/'+PM.id+'/hands/'+u,o:{hand:E.hand,c:h}})});
+  pmLog('Main #'+E.hand);E.turn=pmNextAct(bbi);
+  if(E.turn<0){E.turn=-1;E.hbT=DBX.now();ops.push({t:'upd',p:'tables/'+PM.id,o:pmSnap(false)});DBX.batch(ops).catch(fsErr);setTimeout(pmStreet,1100);return}
+  pmSetTurn();E.hbT=DBX.now();ops.push({t:'upd',p:'tables/'+PM.id,o:pmSnap(false)});DBX.batch(ops).catch(fsErr);
+}
 function pmAct(i,t,x){let E=PM.E,s=E.seats[i];if(!s||E.turn!=i||E.status!='playing')return;let mx=pmMax(),nm=s.nick;
 if(t=='f'){s.fold=true;pmLog(nm+' se couche')}
 else if(t=='r'){let cap=s.bet+s.stack,to=Math.min(Math.max(x|0,0),cap);if(to<=mx)t='c';else{if(to<mx+E.lr&&to<cap)to=Math.min(mx+E.lr,cap);let inc=to-mx;if(inc>=E.lr)E.lr=inc;pmPost(i,to-s.bet);s.acted=true;E.seats.forEach((q,j)=>{if(q&&j!=i&&!q.fold&&!q.allin)q.acted=false});pmLog(nm+(mx?' relance à ':' mise ')+fm(to)+(s.allin?' (tapis)':''))}}
@@ -890,98 +1072,27 @@ let msg=[];Object.entries(won).forEach(([j,a])=>{E.seats[j].stack+=a;msg.push(E.
 function pmLeaveSeat(i){let E=PM.E,s=E.seats[i];if(!s)return;if(E.status=='playing'){s.leaving=true;if(!s.fold){if(E.turn==i)pmAct(i,'f');else{s.fold=true;pmLog(s.nick+' quitte la table');let l=pmLive();if(l.length==1)pmAward(l[0]);else pmPub()}}else pmPub()}
 else{E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' quitte le salon');pmPub()}}
 function pmKick(i){let E=PM.E;if(!PM.host||!E)return;let s=E.seats[i];if(!s||s.uid==DBX.uid)return;if(E.status=='playing'||E.status=='between'){toast('Expulsion possible uniquement en salle d’attente');return}E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' a été expulsé');pmPub()}
-async function pmApply(r){let E=PM.E,i=E.seats.findIndex(s=>s&&s.uid==r.uid);
+function pmApply(r){let E=PM.E,i=E.seats.findIndex(s=>s&&s.uid==r.uid);
 if(r.t=='join'){if(i>=0)return;let f=-1;for(let k=0;k<E.max;k++)if(!E.seats[k]){f=k;break}
 if(f<0||E.status=='closed'||r.buy!=E.buy||(E.pw&&r.ph!==E.pw)){E.out[r.uid]=(E.out[r.uid]||0)+r.buy;pmPub();return}
 E.seats[f]=pmNew(r.uid,String(r.nick||'?').slice(0,16),r.buy,E.status!='lobby');pmLog(r.nick+' rejoint le salon');pmPub()}
 else if(r.t=='leave'){if(i>=0)pmLeaveSeat(i)}else if(r.t=='ack'){delete E.out[r.uid];pmPub()}
 else if(r.t=='ready'){if(i>=0&&E.status=='lobby'){E.seats[i].ready=!!r.v;pmPub()}}
 else if(i>=0&&r.hand==E.hand&&E.turn==i&&E.status=='playing')pmAct(i,r.t,r.x)}
-function pmActs(rows){let E=PM.E;if(!E)return;rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{if(E.acts.has(r.id))return;E.acts.add(r.id);DBX.del('tables/'+PM.id+'/acts/'+r.id).catch(()=>{});pmApply(r)})}
+function pmActs(rows){
+  let E=PM.E;if(!E)return;
+  let dels=[];PM._batch=true;PM._dirty=false;
+  rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{
+    if(E.acts.has(r.id))return;E.acts.add(r.id);
+    dels.push({t:'del',p:'tables/'+PM.id+'/acts/'+r.id});
+    pmApply(r);
+  });
+  PM._batch=false;
+  if(PM._dirty){PM._dirty=false;pmPub()}
+  if(dels.length)DBX.batch(dels).catch(()=>{});
+}
 function pmTick(){let E=PM.E;if(!E||E.status=='closed')return;let now=DBX.now();
 if(E.status=='playing'&&E.turn>=0&&now>E.turnEnd){let s=E.seats[E.turn];if(s){s.tmo=(s.tmo||0)+1;let can=pmMax()-s.bet<=0;if(s.tmo>=3)s.leaving=true;pmAct(E.turn,can?'k':'f')}}
-if(now-(E.hbT||0)>30000){E.hbT=now;pmPub()}
+if(now-(E.hbT||0)>45000)pmPub();
 E.seats.forEach((s,i)=>{if(s&&s.uid!=DBX.uid&&MU.seen[s.uid]&&now-MU.seen[s.uid]>240000&&!s.leaving)pmLeaveSeat(i)})}
-function pmGoNow(){if(!PM.host||!PM.E||PM.E.status!='lobby')return;let E=PM.E;if(pmAlive().length<2)return toast('Il faut au moins 2 joueurs dans le salon');if(E.seats.some(s=>s&&!s.ready))return toast('Tous les joueurs ne sont pas prêts');pmLog('La partie commence !');pmStartHand()}
-function pmReady(){let t=PM.t,s=t&&PM.me>=0?t.seats[PM.me]:null;if(!s||t.status!='lobby')return;let v=!s.ready;if(PM.host){PM.E.seats[PM.me].ready=v;pmPub()}else{DBX.add('tables/'+PM.id+'/acts',{t:'ready',v,uid:DBX.uid,ts:DBX.TS});PM.key=''}}
-/* ---- créer / modifier un salon ---- */
-const salonForm=(o,edit,n)=>`<label class="lbl">Nom du salon</label><input id="dn" maxlength="28" value="${esc(o.name||'')}" placeholder="Ex : Les rois du bluff">
-<label class="lbl">Description</label><input id="dd" maxlength="80" value="${esc(o.desc||'')}" placeholder="Ex : Ambiance chill, tout le monde est le bienvenu">
-<div class="g2"><div><label class="lbl">Joueurs max</label><select id="dm">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k==(o.max||6)?'selected':''} ${edit&&k<n?'disabled':''}>${k} joueurs</option>`).join('')}</select></div><div><label class="lbl">Blinds · buy-in</label><select id="db" ${edit&&n>1?'disabled':''}>${PMB.map(b=>`<option value="${b}" ${b==(o.bb||10)?'selected':''}>${b/2}/${b} · ${fm(b*100)}</option>`).join('')}</select></div></div>
-<label class="lbl">Mot de passe ${edit?'(laisser vide = inchangé)':'(optionnel)'}</label><input id="dp" maxlength="20" type="text" autocomplete="off" placeholder="${edit&&o.pw?'🔒 un mot de passe est défini':'aucun'}">${edit&&o.pw?'<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpx" style="width:auto;margin:0"> Retirer le mot de passe</label>':''}`;
-function pmCreateDlg(){if(PM.id)return;dlgOpen('Créer un salon',salonForm({name:MU.nick+' · salon'}),'Créer',async()=>{let name=($('#dn').value||'').trim().slice(0,28),desc=($('#dd').value||'').trim().slice(0,80),max=+$('#dm').value,bb=+$('#db').value,pw=($('#dp').value||'').trim(),buy=bb*100;
-if(name.length<3)return 'Le nom doit faire au moins 3 caractères';if(bal<buy)return 'Solde insuffisant : buy-in '+fm(buy);await mpReady();let id=rid(),ph=await pwHash(id,pw);chg(-buy);PM.id=id;PM.host=true;PM.outDone=0;PM.joining=false;
-PM.E={seats:Array(6).fill(null),dealer:-1,hand:0,street:0,board:[],deck:[],hole:{},turn:-1,lr:bb,log:[],out:{},status:'lobby',bb,sb:bb/2,buy,max,name,desc,pw:ph,res:'',show:null,turnEnd:0,acts:new Set(),winners:[],lastPot:0};
-PM.E.seats[0]=pmNew(DBX.uid,MU.nick,buy,true);pmSave(buy);await pmPub();pmOpen()})}
-function pmEditDlg(){let E=PM.E;if(!PM.host||!E||E.status!='lobby')return toast('Modification possible uniquement en salle d’attente');let n=E.seats.filter(Boolean).length;
-dlgOpen('Modifier le salon',salonForm({name:E.name,desc:E.desc,max:E.max,bb:E.bb,pw:E.pw},true,n),'Enregistrer',async()=>{let name=($('#dn').value||'').trim().slice(0,28);if(name.length<3)return 'Le nom doit faire au moins 3 caractères';
-E.name=name;E.desc=($('#dd').value||'').trim().slice(0,80);E.max=Math.max(n,+$('#dm').value);let np=($('#dp').value||'').trim();if(np)E.pw=await pwHash(PM.id,np);else if($('#dpx')&&$('#dpx').checked)E.pw='';
-if(n==1&&+$('#db').value!=E.bb){let nb=+$('#db').value,nbuy=nb*100,diff=nbuy-E.buy;if(diff>0&&bal<diff)return 'Solde insuffisant pour ce buy-in';chg(-diff);E.bb=nb;E.sb=nb/2;E.buy=nbuy;E.lr=nb;E.seats[PM.me].stack=nbuy}
-pmLog('Salon modifié par l’hôte');await pmPub();notify('Salon modifié','win')})}
-async function pmJoin(id){await mpReady();let t=await DBX.get('tables/'+id);if(!t||t.status=='closed')return toast('Salon introuvable');let mine=t.seats.some(s=>s&&s.uid==DBX.uid);
-const go=async ph=>{if(!mine){if(t.seats.filter(Boolean).length>=(t.max||6))return 'Ce salon est complet';if(bal<t.buy)return 'Solde insuffisant : buy-in '+fm(t.buy);chg(-t.buy);await DBX.add('tables/'+id+'/acts',{t:'join',uid:DBX.uid,nick:MU.nick,buy:t.buy,ph:ph||'',ts:DBX.TS});PM.joining=true}
-PM.id=id;PM.host=false;PM.outDone=0;pmSave(t.buy);pmOpen();return null};
-if(t.pw&&!mine){dlgOpen('Salon verrouillé 🔒',`<p class="info">${esc(t.name)}</p><label class="lbl">Mot de passe</label><input id="dpw" type="text" autocomplete="off" maxlength="20" onkeydown="if(event.key=='Enter')$('#dlgok').click()">`,'Entrer',async()=>{let ph=await pwHash(id,($('#dpw').value||'').trim());if(ph!==t.pw)return 'Mot de passe incorrect';return await go(ph)})}
-else{let e=await go('');if(e)toast(e)}}
-function pmSave(buy){try{localStorage.setItem('rcpm',JSON.stringify({id:PM.id,buy,host:PM.host,uid:DBX.uid}))}catch(e){}}
-function pmOpen(){PM.key='';PM.t=null;PM.me=-1;PM.mine=null;PM.seenB=0;openGame(10);MU.where='poker:'+PM.id;mpPres();pmSub();pmRender();pmActUI()}
-function pmSub(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);PM.subs.push(DBX.doc('tables/'+PM.id,pmState));PM.subs.push(DBX.doc('tables/'+PM.id+'/hands/'+DBX.uid,d=>{PM.mine=d;pmRender()}));
-if(PM.host){PM.subs.push(DBX.col('tables/'+PM.id+'/acts',pmActs));PM.tm=setInterval(pmTick,1000)}}
-function pmState(d){if(!PM.id)return;if(!d){if(PM.seated||PM.joining)pmCredit(PM.lastStack||0,'Le salon n’existe plus');return}
-PM.t=d;let me=d.seats.findIndex(s=>s&&s.uid==DBX.uid);PM.me=me;if(me>=0){PM.seated=true;PM.joining=false;PM.lastStack=d.seats[me].stack}
-if(d.out&&d.out[DBX.uid]!=null&&!PM.outDone){PM.outDone=1;let a=d.out[DBX.uid];if(PM.host){delete PM.E.out[DBX.uid]}else DBX.add('tables/'+PM.id+'/acts',{t:'ack',uid:DBX.uid,ts:DBX.TS});return pmCredit(a,a>0?'Tu quittes le salon : +'+fm(a):'Tu n’as plus de jetons')}
-pmRender();pmActUI()}
-function pmCredit(a,msg){PM.seated=false;PM.joining=false;if(a>0)chg(a);notify(msg,a>0?'win':'info');pmExit()}
-function pmExit(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);let id=PM.id,E=PM.E;PM.id=null;PM.t=null;PM.host=false;PM.seated=false;PM.E=null;try{localStorage.removeItem('rcpm')}catch(e){}if(E){clearTimeout(E.nt);setTimeout(()=>DBX.del('tables/'+id).catch(()=>{}),15000)}MU.where='lobby';mpPres();MU.view='poker';gp('multi')}
-function pmLeave(){if(!PM.id)return;if(PM.host){let E=PM.E;clearTimeout(E.nt);E.seats.forEach(s=>{if(s&&s.uid!=DBX.uid)E.out[s.uid]=s.stack+s.tot});let me=E.seats.find(s=>s&&s.uid==DBX.uid),mine=me?me.stack+me.tot:0;E.seats=E.seats.map(()=>null);E.status='closed';pmPub();PM.seated=false;if(mine>0)chg(mine);notify('Salon fermé'+(mine>0?' : +'+fm(mine):''),'info');pmExit()}
-else if(PM.me>=0)DBX.add('tables/'+PM.id+'/acts',{t:'leave',uid:DBX.uid,ts:DBX.TS});else{if(PM.joining)return toast('Connexion au salon…');pmExit()}}
-function pmRebuy(){let E=PM.E,i=E?E.seats.findIndex(s=>s&&s.uid==DBX.uid):-1;if(i<0||E.seats[i].stack>0)return;if(bal<E.buy)return toast('Solde insuffisant');chg(-E.buy);E.seats[i].stack=E.buy;pmPub()}
-async function pmRecover(){let r=null;try{r=JSON.parse(localStorage.getItem('rcpm')||'null')}catch(e){}if(!r||PM.id)return;try{localStorage.removeItem('rcpm')}catch(e){}
-if(r.host){chg(r.buy);DBX.del('tables/'+r.id).catch(()=>{});notify('Ton salon précédent a été fermé : buy-in rendu '+fm(r.buy),'info');return}
-let t=await DBX.get('tables/'+r.id);if(t&&t.status!='closed'&&t.seats.some(s=>s&&s.uid==DBX.uid)){PM.id=r.id;PM.host=false;PM.outDone=0;pmSave(r.buy);pmOpen();notify('Reconnecté à ton salon','info')}else{chg(r.buy);notify('Ton salon n’existe plus : buy-in rendu '+fm(r.buy),'info')}}
-/* ---- salon multijoueur : liste des salons ---- */
-function pmLobby(){let s=$('#mpsub');if(!s)return;MU.view='poker';s.innerHTML=`<div class="sset" style="margin-top:14px"><div class="row" style="flex-direction:row;justify-content:space-between;align-items:center;margin:0 0 12px;flex-wrap:wrap"><div><b style="color:#fff;font-size:20px">♠ Salon multijoueur</b><div class="info">Poker Texas Hold’em · rejoins un salon ou crée le tien</div></div><button onclick="MU.view='home';pmLobbyOff();mpUI()">✕ Fermer</button></div><div class="cards sal" id="pmtl"></div></div>`;
-if(!MU.tabsU)MU.tabsU=DBX.col('tables',rows=>{MU.tabs=rows;pmTabs()},{limit:40});pmTabs()}
-function pmLobbyOff(){if(MU.tabsU){MU.tabsU();MU.tabsU=null}}
-function pmTabs(){let e=$('#pmtl');if(!e)return;let now=DBX.now(),l=(MU.tabs||[]).filter(t=>t.status&&t.status!='closed'&&t.seats&&now-(t.hb||now)<100000).sort((a,b)=>b.seats.filter(Boolean).length-a.seats.filter(Boolean).length);
-let st={lobby:['⏳ En attente','#f59e0b'],playing:['🔴 En jeu','#ef4444'],between:['🔴 En jeu','#ef4444']};
-e.innerHTML=`<div class="salon new" onclick="pmCreateDlg()"><div class="plus">+</div><b>Créer un salon</b><small>Nom, description, joueurs, mot de passe…</small></div>`+l.map(t=>{let n=t.seats.filter(Boolean).length,mx=t.max||6,full=n>=mx,s=st[t.status]||st.lobby;return`<div class="salon" style="--h:${hue(t.name).replace('hsl(','').split(' ')[0]}"><div class="sh"><span class="spd">♠</span><span class="sst" style="background:${s[1]}">${s[0]}</span>${t.pw?'<span class="slk">🔒</span>':''}</div><div class="sb"><b>${esc(t.name)}</b><p>${esc(t.desc||'Aucune description')}</p><div class="sm"><span>👥 ${n}/${mx}</span><span>🃏 ${t.bb/2}/${t.bb}</span><span>💰 ${fm(t.buy)}</span></div><small>Hôte : ${esc(t.hostNick||'?')}</small></div><button class="${full?'':'g'}" ${full?'disabled':''} onclick="pmJoin('${t.id}')">${full?'Complet':t.pw?'🔒 Rejoindre':'Rejoindre'}</button></div>`}).join('')||''}
-/* ---- salle d'attente + table de jeu ---- */
-function pmRoomHTML(t){let n=t.seats.filter(Boolean).length,rd=t.seats.filter(s=>s&&s.ready).length,rows='';
-for(let k=0;k<(t.max||6);k++){let s=t.seats[k];rows+=s?`<div class="rrow"><span class="pmav" style="background:${hue(s.uid)};margin:0">${esc((s.nick||'?')[0].toUpperCase())}</span><b>${esc(s.nick)}${s.uid==t.host?' 👑':''}${s.uid==DBX.uid?' (toi)':''}</b><span class="rst ${s.ready?'ok':''}">${s.ready?'✅ Prêt':'⏳ Pas prêt'}</span>${PM.host&&s.uid!=DBX.uid?`<button class="rk" onclick="pmKick(${k})">Expulser</button>`:''}</div>`:`<div class="rrow em">Place libre</div>`}
-return`<div class="room"><div class="roomh"><span class="spd">♠</span><div><b>${esc(t.name)}</b> ${t.pw?'🔒':''}<small>${esc(t.desc||'Aucune description')}</small></div></div><div class="sm"><span>🃏 Blinds ${t.bb/2}/${t.bb}</span><span>💰 Buy-in ${fm(t.buy)}</span><span>👥 ${n}/${t.max||6}</span><span>👑 ${esc(t.hostNick||'?')}</span></div>${rows}<div class="roomm">${n<2?'En attente d’autres joueurs… (2 minimum)':rd<n?`${rd}/${n} joueurs prêts`:'Tout le monde est prêt !'}</div></div>`}
-function pmRender(){let t=PM.t,el=$('#pmt');if(!t||!el)return;if(t.status=='lobby'){el.innerHTML=pmRoomHTML(t);return}
-let me=PM.me>=0?PM.me:0,mine=PM.mine&&PM.mine.hand==t.hand?pmc(PM.mine.c):null,sh=t.show||{},inHand=t.status=='playing'||t.status=='between',h='';
-if(DBX.now()-(t.hb||DBX.now())>120000&&t.status!='closed'&&!PM.host)h+=`<div class="pmwarn">⚠️ L’hôte semble déconnecté</div>`;
-const SLn={2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};let order=[],slot={};for(let k=0;k<6;k++){let i=(me+k)%6;if(t.seats[i])order.push(i)}order.forEach((i,k)=>slot[i]=(SLn[order.length]||[0,1,2,3,4,5])[k]);
-t.seats.forEach((s,i)=>{if(!s)return;let r=slot[i],isMe=i==PM.me,turn=t.status=='playing'&&t.turn==i,cds=sh[s.uid]?pmc(sh[s.uid]):(isMe&&mine?mine:null),ch='';
-if(inHand&&!(s.fold&&t.status=='playing')&&(!s.fold||sh[s.uid])){ch=cds?cds.map(c=>cardH(c)).join(''):cardH(0,1)+cardH(0,1)}
-h+=`<div class="pms p${r}${s.fold&&inHand?' fd':''}${turn?' tn':''}${(t.win||[]).includes(i)?' wn':''}"><div class="pmc">${ch}</div><div class="pmi"><span class="pmav" style="background:${hue(s.uid)}">${esc((s.nick||'?')[0].toUpperCase())}</span><b>${esc(s.nick)}${i==t.dealer&&inHand?'<u>D</u>':''}</b><small>${fm(s.stack)}${s.allin?' · TAPIS':''}</small>${turn?`<i class="pmtm" style="animation-duration:${Math.max(800,t.turnEnd-DBX.now())}ms"></i>`:''}</div>${s.bet?`<div class="pmb">${fm(s.bet)}</div>`:''}</div>`});
-let bd='';for(let k=0;k<5;k++){if(t.board[k]!=null){let c=pmc([t.board[k]])[0];if(k>=PM.seenB)c.f=1;bd+=cardH(c)}else bd+='<div class="cd ph"></div>'}PM.seenB=t.board.length;
-h+=`<div class="pmcen"><div class="pmbd">${bd}</div><div class="pmpot">Pot ${fm(t.pot||0)}</div><div class="pmres">${esc(t.res||'')}</div><div class="pmlog">${(t.log||[]).slice(-2).map(esc).join(' · ')}</div></div>`;
-el.innerHTML=`<div class="pmt"><div class="pmfelt"></div>${h}</div>`}
-function pmActUI(){let t=PM.t,el=$('#pmact');if(!t||!el)return;let me=PM.me,s=me>=0?t.seats[me]:null,n=t.seats.filter(Boolean).length,rdy=t.seats.filter(q=>q&&q.ready).length,key=[t.hand,t.turn,t.status,s&&s.stack,s&&s.bet,s&&s.fold,s&&s.ready,PM.host,n,rdy,t.name].join('|');if(key==PM.key)return;PM.key=key;
-let B=(x,f,c='',d)=>`<button class="${c}" ${d?'disabled':''} onclick="${f}">${x}</button>`,h='';
-if(!s)h='<span class="lab">Connexion au salon…</span>';
-else if(t.status=='lobby'){if(PM.host)h=B('✏️ Modifier le salon','pmEditDlg()')+B('▶ Lancer la partie','pmGoNow()',n>=2&&rdy==n?'g':'',!(n>=2&&rdy==n));else h=B(s.ready?'Je ne suis plus prêt':'✅ Je suis prêt','pmReady()',s.ready?'':'g')}
-else if(s.stack<=0&&PM.host)h=B('Racheter '+fm(t.buy),'pmRebuy()','g');
-else if(t.status=='playing'&&t.turn==me&&!s.fold){let mx=Math.max(...t.seats.map(q=>q?q.bet:0)),call=Math.min(mx-s.bet,s.stack),maxTo=s.bet+s.stack,minTo=Math.min(maxTo,mx+(t.lr||t.bb)),pot=t.pot||0;
-h=(call?B('Se coucher',"pmDo('f')",'rd')+B('Suivre '+fm(call),"pmDo('c')",'g'):B('Check',"pmDo('k')",'g'));
-if(maxTo>mx&&s.stack>call)h+=`<div class="pmrz"><input type="range" id="pmrs" min="${minTo}" max="${maxTo}" step="1" value="${minTo}" oninput="pmRs(1)"><input type="number" id="pmrn" value="${minTo}" step="any" oninput="pmRs(2)">${B('½ pot',`pmQ(${Math.round(mx+(pot+call)/2)},${minTo},${maxTo})`)}${B('Pot',`pmQ(${mx+pot+call},${minTo},${maxTo})`)}${B('Tapis',`pmQ(${maxTo},${minTo},${maxTo})`)}<button class="g" onclick="pmRaise(${minTo},${maxTo})">${mx?'Relancer':'Miser'} à <span id="pmrv">${fm(minTo)}</span></button></div>`}
-else if(t.status=='playing')h=`<span class="lab">${s.fold?'Tu es couché · ':''}Au tour de ${esc(t.turn>=0&&t.seats[t.turn]?t.seats[t.turn].nick:'…')}</span>`;
-else h='<span class="lab">Prochaine main dans quelques secondes…</span>';
-el.innerHTML=h}
-function pmDo(tp,x){let t=PM.t;if(!t||PM.me<0)return;if(PM.host){pmAct(PM.me,tp,x)}else{DBX.add('tables/'+PM.id+'/acts',{t:tp,x:x||0,uid:DBX.uid,hand:t.hand,ts:DBX.TS});$('#pmact').innerHTML='<span class="lab">Envoi…</span>';setTimeout(()=>{PM.key='';pmActUI()},2500)}}
-function pmRs(w){let a=$('#pmrs'),n=$('#pmrn');if(w==2)a.value=n.value;else n.value=a.value;$('#pmrv').textContent=fm(+n.value||0)}
-function pmQ(v,lo,hi){v=Math.max(lo,Math.min(hi,v));$('#pmrs').value=v;pmRs(1)}
-function pmRaise(lo,hi){pmDo('r',Math.max(lo,Math.min(hi,Math.round(+$('#pmrn').value||lo))))}
-
-function mpBoot(){let f=$('#g1 .fin');if(f){f.insertAdjacentHTML('afterbegin','<div class="lvbar"><span id="lvph"></span><div class="lvt"><i id="lvfill"></i></div><span id="lvtm"></span></div>');f.insertAdjacentHTML('beforeend','<div class="lvp" id="lvp"></div>')}}
-const SOCL=[['YouTube','▶️','#dc2626','yt'],['GitHub','🐙','#24292f','gh'],['Discord','💬','#5865f2','dc']];
-function socGo(k){if(!SOC[k]){toast('Lien bientôt disponible');return false}return true}
-applySet();$('#snav').innerHTML=$('#bnav').innerHTML=PG.map(p=>`<button data-p="${p[0]}" onclick="gp('${p[0]}')"><span>${p[2]}</span><b>${p[1]}</b></button>`).join('');
-decor();wrapStages();mpBoot();$('#hero').innerHTML=HERO();$('#teaser').innerHTML=POSTER()+`<div class="cdb">${cdTxt()}</div>`;$('#cardsHome').innerHTML=GM.slice(0,4).map(gcH).join('');$('#cardsAll').innerHTML=GM.map(gcH).join('');
-$('#soc').innerHTML=SOCL.map(x=>`<a class="sc" style="background:${x[2]}" href="${SOC[x[3]]||'#'}" target="_blank" rel="noopener" onclick="return socGo('${x[3]}')"><i>${x[1]}</i>${x[0]}</a>`).join('');
-skyInit();$('#mpay').innerHTML=[0,1,2,3,4,5,6,7].map(k=>`<div>${SYMV(k)}<b>×${+MP[k][2].toFixed(1)}</b>12+ symboles</div>`).join('');setUI();lamaInit();wDraw(0);fsUI();navMark('home');
-sb();
-</script></body></html>
+function pmGoNow(){if(!PM.host||!PM
