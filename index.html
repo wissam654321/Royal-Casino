@@ -415,7 +415,7 @@ if(p<1)return requestAnimationFrame(f);
 RL.th=thw%TAU;RL.rel=i*SG;RL.on=0;RL.win=n;let pay=0;for(const k in RL.b){if(k[0]=='n'){if(+k.slice(1)==n)pay+=RL.b[k]*36}else if(OUT[k][1](n))pay+=RL.b[k]*OUT[k][2]}
 chg(pay);if(pay>t)gW(1,pay-t);RL.hist.unshift(n);$('#rm').textContent=`Numéro ${n} ${n?(RED.has(n)?'rouge':'noir'):'vert'} · `+(pay>t?'Gagné +'+fm(pay-t):pay==t?'Mise rendue':'Perdu '+fm(t-pay));
 $('#rh').innerHTML='Derniers : '+RL.hist.slice(0,14).map(x=>`<b style="color:${x==0?'#4f4':RED.has(x)?'#f66':'#fff'}">${x}</b>`).join(' ');RL.b={};RL.h=[];rlT();setTimeout(()=>done(true),Math.max(150,900*sp('r')))})(t0)})}
-async function rlLoop(){if(RL.on)return;if(!rlSum()){let t=RL.last?Object.values(RL.last).reduce((a,b)=>a+b,0):0;if(!t){toast('Place d’abord une mise');return false}if(t>bal){toast('Solde insuffisant');return false}Object.entries(RL.last).forEach(([k,a])=>rlBet(k,a))}return rlSpin()}
+async function rlLoop(){if(RL.on)return;if(!rlSum()){let t=RL.last?Object.values(RL.last).reduce((a,b)=>a+b,0):0;if(!t){toast('Place d’abord une mise');return false}if(t>bal)return toast('Solde insuffisant');Object.entries(RL.last).forEach(([k,a])=>rlBet(k,a))}return rlSpin()}
 RL.rel=null;function idle(){if(!RL.on&&$('#g1').classList.contains('on')){RL.th=(RL.th+.0035)%TAU;drawW(RL.th,RL.rel==null?null:{a:RL.th+RL.rel,r:131})}requestAnimationFrame(idle)}
 drawW(0,null);rlT();idle();
 /* ===== POKER ===== */
@@ -655,7 +655,6 @@ const SK={fall:()=>{const u=uq(),f=FAL(u);return`<svg viewBox="0 0 140 150" widt
 chute:()=>{const u=uq(),c=CHU(u);return`<svg viewBox="0 0 160 196" width="190" height="233"><defs>${c[0]}</defs>${c[1]}</svg>`},
 crash:()=>{let st='';for(let i=0;i<24;i++){let a=i*Math.PI/12,r=i%2?32:64;st+=`${80+r*Math.cos(a)},${70+r*Math.sin(a)} `}let st2='';for(let i=0;i<24;i++){let a=i*Math.PI/12,r=i%2?18:38;st2+=`${80+r*Math.cos(a)},${70+r*Math.sin(a)} `}
 return`<svg viewBox="0 0 160 140" width="160" height="140"><polygon points="${st}" fill="#f97316"/><polygon points="${st2}" fill="#fde047"/>${[[30,112,20],[60,120,24],[100,118,26],[130,110,20],[80,124,22]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="#9ca3af" opacity=".75"/>`).join('')}<path d="M64 52 A14 14 0 0 1 92 52Z" fill="#e2e8f0" stroke="#94a3b8" transform="rotate(-25 78 52)"/><circle cx="118" cy="36" r="6" fill="#111827"/></svg>`}};
-const SKYC=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})">`;
 const ART={
 bj:()=>{const u=uq();return SV(RGr('bg'+u,['#22a06b','#0a4a2c','#03170d'],.5,.4,.85)+CFD(u),`<rect width="300" height="200" fill="url(#bg${u})"/><path d="M-20 200 Q150 70 320 200" fill="none" stroke="#d4af37" stroke-width="2.5" opacity=".7"/><path id="tp${u}" d="M40 176 Q150 112 260 176" fill="none"/><text font-size="11" font-weight="700" fill="#e8c35a" letter-spacing="3" opacity=".9"><textPath href="#tp${u}" startOffset="50%" text-anchor="middle">BLACKJACK PAYS 3 TO 2</textPath></text>${CF(u,122,98,-13,'A','♠',0,1.3)}${CF(u,182,100,11,'K','♥',1,1.3)}${CS(46,176,'#dc2626',5)}${CS(80,188,'#111827',3)}${CS(254,178,'#16a34a',4)}<circle cx="246" cy="40" r="24" fill="#111" stroke="#d4af37" stroke-width="3"/><text x="246" y="49" font-size="24" font-weight="900" fill="#e8c35a" text-anchor="middle" font-family="Georgia,serif">21</text>${SPK(60,40,1.4,'#fff8')}${SPK(205,26,1,'#fff8')}`)},
 rl:()=>{const u=uq();return SV(RGr('bg'+u,['#b91c1c','#4c0d0d','#120404'],.5,.45,.9)+BLR('bl'+u,22)+SHD('sh'+u),`<rect width="300" height="200" fill="url(#bg${u})"/><circle cx="150" cy="100" r="96" fill="#fbbf24" opacity=".35" filter="url(#bl${u})"/><image href="${wheelURL()}" x="54" y="4" width="192" height="192" filter="url(#sh${u})"/>${CS(34,178,'#16a34a',4)}${CS(268,172,'#2563eb',5)}${SPK(40,38,1.3,'#fff9')}${SPK(262,34,1.6,'#fff9')}`)},
@@ -779,6 +778,7 @@ if(o.where){let[f,op,v]=o.where;rows=rows.filter(r=>op=='=='?r[f]==v:op=='>'?r[f
 function mW(p,o){MOCK.d[p]=o;if(MOCK.ch)MOCK.ch.postMessage({k:'w',p,o});mFire(p)}function mD(p){delete MOCK.d[p];if(MOCK.ch)MOCK.ch.postMessage({k:'d',p});mFire(p)}
 function mockInit(){try{MOCK.ch=new BroadcastChannel('rcmock');MOCK.ch.onmessage=e=>{let m=e.data;if(m.k=='w')MOCK.d[m.p]=m.o;else delete MOCK.d[m.p];mFire(m.p)}}catch(e){}}
 const MockAPI={TS:MOCK.TS,tsAt:ms=>ms,get:async p=>MOCK.d[p]?cp(MOCK.d[p]):null,set:async(p,o)=>mW(p,rts(o)),upd:async(p,o)=>mW(p,{...(MOCK.d[p]||{}),...rts(o)}),del:async p=>mD(p),add:async(c,o)=>{let id=rid();mW(c+'/'+id,rts(o));return id},
+listCol:async c=>Object.keys(MOCK.d).filter(k=>par(k)==c).map(k=>({id:k.slice(c.length+1),...cp(MOCK.d[k])})),
 batch:async ops=>{for(const op of ops){if(op.t=='del')mD(op.p);else if(op.t=='upd')mW(op.p,{...(MOCK.d[op.p]||{}),...rts(op.o)});else mW(op.p,rts(op.o))}},
 doc:(p,cb)=>{let s={t:'d',p,cb};MOCK.subs.push(s);setTimeout(()=>cb(MOCK.d[p]?cp(MOCK.d[p]):null,false),0);return()=>{MOCK.subs=MOCK.subs.filter(x=>x!==s)}},
 col:(c,cb,o)=>{let s={t:'c',p:c,cb,o};MOCK.subs.push(s);setTimeout(()=>mCol(s),0);return()=>{MOCK.subs=MOCK.subs.filter(x=>x!==s)}},
@@ -811,6 +811,7 @@ async function fbInit(cfg){
     upd:(p,o)=>dr(p).set(o,{merge:true}),
     del:p=>dr(p).delete(),
     add:async(c,o)=>(await fs.collection(c).add(o)).id,
+    listCol:async c=>{let s=await fs.collection(c).get();return s.docs.map(d=>({id:d.id,...snapData(d)}))},
     batch:ops=>{let b=fs.batch();for(const op of ops){let r=dr(op.p);if(op.t=='del')b.delete(r);else if(op.t=='upd')b.set(r,op.o,{merge:true});else b.set(r,op.o)}return b.commit()},
     doc:(p,cb)=>dr(p).onSnapshot(s=>cb(s.exists?snapData(s):null,s.metadata.hasPendingWrites),fsErr),
     col:(c,cb,o={})=>{let q=fs.collection(c);if(o.where)q=q.where(...o.where);if(o.order)q=q.orderBy(...o.order);if(o.limit)q=q.limit(o.limit);return q.onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...snapData(d)})),s.metadata.hasPendingWrites),fsErr)},
@@ -828,7 +829,6 @@ function mpReady(){return MU.ready||(MU.ready=(async()=>{
   return true
 })().catch(e=>{MU.ready=null;MU.mode='error';MU.err=fsMsg(e);throw e}))}
 
-// Préchargement silencieux en tâche de fond
 if(!MOCKMODE&&(typeof navigator=='undefined'||navigator.onLine!==false)){
   setTimeout(()=>{if(!MU.ready)mpReady().catch(()=>{})},1500);
 }
@@ -882,321 +882,394 @@ function mpRenameDlg(){
     let v=($('#dnick').value||'').trim();if(!nickOk(v))return '3 à 16 caractères : lettres, chiffres, espace, _ ou -';
     let k=nkey(v),old=nkey(MU.nick);
     let ok=await DBX.runTxn(async t=>{
-      let n=await t.get('nicks/'+k);
-      if(n&&n.expires>DBX.now()&&n.uid!=DBX.uid)return false;
-      t.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(MU.exp)});
-      if(k!=old)t.del('nicks/'+old);
+      let n=await t.get('nicks/'+k);if(n&&n.expires>DBX.now()&&n.uid!=DBX.uid)return false;
+      if(old!=k)t.del('nicks/'+old);
+      t.set('nicks/'+k,{uid:DBX.uid,nick:v,expires:DBX.tsAt(MU.exp||DBX.now()+DAYS7)});
       t.upd('accounts/'+DBX.uid,{nick:v});
       return true;
     });
     if(!ok)return 'Ce pseudo est déjà pris';
-    MU.nick=v;accSaveCache();mpPres(true);mpUI();notify('Pseudo modifié','win');
+    MU.nick=v;accSaveCache();mpPres(true);mpUI();notify('Pseudo mis à jour : '+v,'win');return null
   });
 }
 
-function mpDeleteDlg(){
-  if(PM.id||LV.on)return toast('Quitte la table avant de supprimer ton compte');
-  dlgOpen('Supprimer mon compte','<p class="info">Ton pseudo sera libéré et tu devras en créer un nouveau pour rejouer en multijoueur. Ton solde de jeu n’est pas supprimé.</p>','Supprimer',async()=>{
-    await DBX.batch([{t:'del',p:'accounts/'+DBX.uid},{t:'del',p:'nicks/'+nkey(MU.nick)},{t:'del',p:'users/'+DBX.uid}]);
-    MU.nick='';MU.exp=0;accClearCache();mpSubsOff();mpUI();notify('Compte supprimé','info');
+function mpLogoutDlg(){
+  if(PM.id||LV.on)return toast('Quitte la table avant de te déconnecter');
+  dlgOpen('Se déconnecter',`<p class="info">Ton compte reste réservé pendant 7 jours (${esc(MU.nick)}). Tu pourras te reconnecter avec le même pseudo ou en créer un autre.</p>`,'Déconnecter',async()=>{
+    await DBX.del('users/'+DBX.uid).catch(()=>{});
+    mpSubsOff();MU.nick='';MU.exp=0;MU.online=[];MU.chat=[];MU.tabs=[];accClearCache();mpUI();notify('Déconnecté');return null
   });
 }
 
-/* ---- abonnements ciblés (plus de listeners inutiles en solo) ---- */
-function mpSubs(o={}){
-  if(!MU.nick)return;
-  if(!MU.usersU){
-    MU.usersU=DBX.col('users',(rows,pending)=>{
-      MU.seen={};
-      rows.forEach(r=>{
-        MU.seen[r.id]=r.seen||DBX.now();
-        if(!pending&&r.id==DBX.uid&&MU._pSent&&r.seen){DBX.off=r.seen-Math.round((MU._pSent+Date.now())/2);MU._pSent=0}
-      });
-      MU.online=rows.filter(r=>DBX.now()-(r.seen||DBX.now())<180000&&r.nick&&r.nick!='?');
-      mpOnUI();
-    },{order:['seen','desc'],limit:50});
-  }
-  if(o.chat&&!MU.chatU){
-    MU.chatU=DBX.col('chat',rows=>{MU.chat=rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-40);chatUI()},{order:['ts','desc'],limit:40});
-  }else if(o.chat===false&&MU.chatU){
-    MU.chatU();MU.chatU=null;
-  }
+/* abonnements Firestore */
+function mpSubs(opts={}){
+  if(MU.mode!='firebase')return;
+  if(!MU.usersU)MU.usersU=DBX.col('users',rows=>{MU.online=rows.filter(u=>u.seen&&DBX.now()-u.seen<180000);if(MU.view=='home')mpUI()});
+  if(!MU.tabsU)MU.tabsU=DBX.col('tables',rows=>{MU.tabs=rows;if(MU.view=='tables')mpUI();pmTabs()});
+  if(opts.chat&&!MU.chatU){let since=DBX.tsAt(DBX.now()-1800000);MU.chatU=DBX.col('chat',rows=>{MU.chat=rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).slice(-60);let c=$('#mpchat');if(c){c.innerHTML=chatHTML();c.scrollTop=c.scrollHeight}},{where:['ts','>',since],order:['ts','asc'],limit:60})}
 }
-function mpSubsOff(){
-  MU.inMulti=false;
-  if(MU.usersU){MU.usersU();MU.usersU=null}
-  if(MU.chatU){MU.chatU();MU.chatU=null}
+function mpSubsOff(){['usersU','chatU','tabsU'].forEach(k=>{if(MU[k]){MU[k]();MU[k]=null}});if(MU.msgU){MU.msgU();MU.msgU=null}}
+
+function mpEnter(){
+  MU.inMulti=true;MU.where='lobby';
+  let ca=accLoadCache();
+  if(ca&&!MU.nick){MU.nick=ca.nick;MU.exp=ca.exp}
+  if(MU.nick){mpSubs({chat:true});mpUI()}
+  else{MU.loading=true;MU.err='';mpUI()}
+  mpReady().then(async()=>{
+    let had=!!MU.nick;
+    let ok=await mpAccount();
+    MU.loading=false;
+    if(ok){mpSubs({chat:true});mpPres(true);mpUI()}
+    else{if(had)notify('Compte introuvable ou expiré : recrée-en un','info');mpUI()}
+  }).catch(()=>{MU.loading=false;mpUI()});
 }
 
-function mpOnUI(){let e=$('#mpon');if(e)e.innerHTML=MU.online.map(u=>`<span class="mpu">${esc(u.nick||'?')}${u.id==DBX.uid?' (toi)':''}</span>`).join('')||'<span class="lab">Personne en ligne</span>';let c=$('#mpcnt');if(c)c.textContent=MU.online.length}
-function chatUI(){let e=$('#chat');if(!e)return;let st=e.scrollTop+e.clientHeight>=e.scrollHeight-30;e.innerHTML=MU.chat.map(m=>`<div><b>${esc(m.nick||'?')}</b> ${esc(m.text||'')}</div>`).join('')||'<div class="lab">Dis bonjour 👋</div>';if(st)e.scrollTop=e.scrollHeight}
-function chatSend(){let i=$('#chin'),t=(i.value||'').trim().slice(0,160);if(!t)return;i.value='';DBX.add('chat',{nick:MU.nick,uid:DBX.uid,text:t,ts:DBX.TS})}
+async function mpSendChat(){
+  let i=$('#mpchati'),txt=(i.value||'').trim();if(!txt)return;
+  if(Date.now()-MU._lastChat<900)return toast('Doucement sur le chat');
+  MU._lastChat=Date.now();i.value='';
+  await DBX.add('chat',{uid:DBX.uid,nick:MU.nick,txt:txt.slice(0,200),ts:DBX.TS});
+}
+const chatHTML=()=>MU.chat.map(m=>`<div><b>${esc(m.nick)}:</b> ${esc(m.txt)}</div>`).join('')||'<div class="info">Aucun message récent.</div>';
 
-async function mpEnter(){
-  MU.inMulti=true;MU.where='lobby';MU.loading=true;mpUI();
+function mpUI(){
+  let c=$('#mpc');
+  if(MU.loading){c.innerHTML='<div class="mpgate"><p class="info">Connexion à Firebase…</p></div>';return}
+  if(!MU.nick){c.innerHTML=`<div class="mpgate"><h2 style="color:#fff">Bienvenue sur Royal Casino Multi</h2><p class="info">Choisis un pseudo (3 à 16 caractères). Il te suivra sur tous tes appareils pendant 7 jours.</p>${MU.err?`<div class="info" style="color:#f87171">${esc(MU.err)}</div>`:''}<input id="mpnick" maxlength="16" placeholder="Ton pseudo" onkeydown="if(event.key=='Enter')mpSetNick()"><button class="g" id="mpbtn" onclick="mpSetNick()" style="width:100%">Entrer</button><div class="info" id="mperr" style="color:#f87171;margin-top:8px"></div></div>`;return}
+  let days=MU.exp?Math.max(1,Math.ceil((MU.exp-DBX.now())/864e5)):7;
+  let h=`<div class="mphead"><div class="mpav" style="background:${hue(MU.nick)}">${esc(MU.nick[0].toUpperCase())}</div><div><b>${esc(MU.nick)}</b><small>Compte valable ${days} j</small></div><button onclick="mpRenameDlg()">Pseudo</button><button onclick="mpLogoutDlg()">Déconnexion</button></div>`;
+  h+=`<div class="row"><button class="${MU.view=='home'?'g':''}" onclick="MU.view='home';mpUI()">Salon</button><button class="${MU.view=='tables'?'g':''}" onclick="MU.view='tables';mpUI()">Tables de poker</button></div>`;
+  if(MU.view=='tables'){h+=`<div class="cards sal" id="pmlist"></div>`;c.innerHTML=h;pmTabs();return}
+  h+=`<div class="lab">En ligne (${MU.online.length})</div><div class="mpon">${MU.online.map(u=>`<span class="mpu">${esc(u.nick)}</span>`).join('')||'<span class="info">Personne</span>'}</div>`;
+  h+=`<div class="lab">Chat général</div><div class="chat" id="mpchat">${chatHTML()}</div><div class="row"><input id="mpchati" maxlength="200" placeholder="Ton message…" style="flex:1" onkeydown="if(event.key=='Enter')mpSendChat()"><button class="g" onclick="mpSendChat()">Envoyer</button></div>`;
+  c.innerHTML=h;let ch=$('#mpchat');if(ch)ch.scrollTop=ch.scrollHeight;
+}
+
+/* ---- Poker Multijoueur : Évaluation 7 cartes ---- */
+const PKRN=['','Carte haute','Paire','Double paire','Brelan','Quinte','Couleur','Full','Carré','Quinte flush'];
+function pkEval7(cards){
+  let best=0,n=cards.length;
+  for(let a=0;a<n-4;a++)for(let b=a+1;b<n-3;b++)for(let c=b+1;c<n-2;c++)for(let d=c+1;d<n-1;d++)for(let e=d+1;e<n;e++){
+    let v=sc([cards[a],cards[b],cards[c],cards[d],cards[e]]);if(v>best)best=v}
+  return best;
+}
+
+/* ---- Poker Multijoueur : Salons (état en direct dans Firestore) ---- */
+const PM={id:null,host:0,sub:null,actSub:null,E:null,last:null,hb:0,pub:0,seenAct:new Set(),outDone:0,oldOut:0,seated:0,joining:0,lastReqId:'',_initActsDone:0,away:0};
+const pTabs=()=>MU.tabs.filter(t=>t.id);
+const pName=t=>t.name||('Salon de '+(t.hostNick||'Joueur'));
+const pOpen=t=>t&&t.status!='closed'&&(DBX.now()-(t.hb||0)<100000);
+const pSeatCnt=t=>t.seatCnt!=null?t.seatCnt:(t.seats||[]).filter(Boolean).length;
+const pStatus=t=>t.status=='playing'?['En partie','#d97706']:['En attente','#16a34a'];
+function pmLobbyOff(){if(PM.sub){PM.sub();PM.sub=null}if(PM.actSub){PM.actSub();PM.actSub=null}if(PM.hb){clearInterval(PM.hb);PM.hb=0}PM._initActsDone=0}
+
+function pmTabs(){
+  let el=$('#pmlist');if(!el)return;
+  let list=pTabs().filter(pOpen);
+  let h=`<div class="salon new" onclick="pmCreateDlg()"><div class="plus">+</div><b>Créer un salon</b><small>Choisis nom, buy-in, blinds et mot de passe</small></div>`;
+  h+=list.map(t=>{
+    let[st,col]=pStatus(t),n=pSeatCnt(t),pw=!!t.pw;
+    return`<div class="salon" style="--h:${hue(t.id).match(/\d+/)[0]}"><div class="sh"><span class="spd">♠</span><span class="sst" style="background:${col}">${st}</span>${pw?'<span class="slk" title="Mot de passe">🔒</span>':''}</div><div class="sb"><b>${esc(pName(t))}</b><p>${esc(t.desc||'Table conviviale')}</p><div class="sm"><span>Buy-in ${fm(t.buy)}</span><span>Blinds ${t.bb/2}/${t.bb} $</span><span>${n}/6</span></div><small>Hôte : ${esc(t.hostNick||'')}</small></div><button class="g" onclick="pmTryJoin('${t.id}')">${n>=6?'Complet':'Rejoindre'}</button></div>`;
+  }).join('');
+  el.innerHTML=h;
+}
+
+function pmCreateDlg(){
+  dlgOpen('Créer un salon de poker',`
+    <label class="lbl">Nom du salon</label><input id="pn" maxlength="28" placeholder="Ex. Table des amis">
+    <label class="lbl">Description (optionnel)</label><input id="pd" maxlength="60" placeholder="Ambiance détente">
+    <label class="lbl">Buy-in ($)</label><select id="pb"><option value="100">100 $</option><option value="500" selected>500 $</option><option value="1000">1 000 $</option><option value="5000">5 000 $</option></select>
+    <label class="lbl">Big blind ($)</label><select id="pbb"><option value="2">1 / 2 $</option><option value="10" selected>5 / 10 $</option><option value="20">10 / 20 $</option><option value="50">25 / 50 $</option></select>
+    <label class="lbl">Mot de passe (optionnel)</label><input id="ppw" maxlength="20" placeholder="Laisser vide = ouvert">
+  `,'Créer',async()=>{
+    let name=($('#pn').value||'').trim()||('Salon de '+MU.nick),desc=($('#pd').value||'').trim();
+    let buy=+$('#pb').value,bb=+$('#pbb').value,pw=($('#ppw').value||'').trim();
+    if(buy>bal)return 'Solde insuffisant pour le buy-in';
+    let ph=pw?await hashPw(pw):'';
+    let seats=[{uid:DBX.uid,nick:MU.nick,stk:buy,ready:0,out:0},null,null,null,null,null];
+    let id=rid(),E={id,name,desc,buy,bb,pw:ph,host:DBX.uid,hostNick:MU.nick,status:'waiting',seats,seatCnt:1,board:[],pot:0,deck:[],turn:-1,dealer:0,bet:0,minR:bb,log:'En attente de joueurs',winners:[],ts:DBX.TS,hb:DBX.TS,out:{},rejectReason:{}};
+    chg(-buy);
+    try{await DBX.set('tables/'+id,E)}catch(e){chg(buy);throw e}
+    PM.id=id;PM.host=1;PM.E={...E,hb:DBX.now()};PM.last=null;PM.seenAct=new Set();PM.outDone=0;PM.oldOut=0;PM.seated=1;PM.joining=0;PM.lastReqId='';PM._initActsDone=1;
+    MU.where='poker:'+id;mpPres(true);openGame(10);pmSub();pmR();return null
+  });
+}
+
+async function hashPw(s){let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+
+function pmTryJoin(id){
+  let t=pTabs().find(x=>x.id==id);if(!t||!pOpen(t))return notify('Salon fermé ou introuvable','err');
+  if(pSeatCnt(t)>=6)return notify('Salon complet','err');
+  if(bal<t.buy)return notify('Solde insuffisant ('+fm(t.buy)+' requis)','err');
+  if(t.pw)dlgOpen('Mot de passe du salon','<label class="lbl">Mot de passe</label><input id="jpw" type="password">','Rejoindre',async()=>{
+    let pw=($('#jpw').value||'').trim();if(!pw)return 'Mot de passe requis';
+    let ph=await hashPw(pw);if(ph!==t.pw)return 'Mot de passe incorrect';
+    pmJoin(id,ph);return null
+  });
+  else pmJoin(id,'');
+}
+
+async function pmJoin(id,ph){
+  let t=pTabs().find(x=>x.id==id);if(!t)return;
+  pmLobbyOff();
+  let reqId=rid();
+  chg(-t.buy);
+  PM.id=id;PM.host=0;PM.E=null;PM.last=null;PM.seenAct=new Set();PM.outDone=0;PM.oldOut=1;PM.seated=0;PM.joining=1;PM.lastReqId=reqId;PM._initActsDone=0;
   try{
-    await mpReady();
-    let cached=accLoadCache();
-    if(cached){
-      MU.nick=cached.nick;MU.exp=cached.exp;MU.loading=false;
-      mpSubs({chat:true});mpPres(true);mpUI();pmRecover();
-      mpAccount().then(ok=>{if(!ok&&MU.inMulti){mpSubsOff();mpUI()}}).catch(()=>{});
-      return;
-    }
-    await mpAccount();
-  }catch(e){MU.loading=false;mpUI();return}
-  MU.loading=false;mpSubs({chat:true});mpPres(true);mpUI();pmRecover();
-}
-function mpRetry(){MU.ready=null;MU.mode='';MU.err='';mpEnter()}
-
-function mpUI(){let el=$('#mpc');if(!el)return;
-if(MU.mode=='error'){el.innerHTML=`<div class="sset mpgate"><div style="font-size:48px">📡</div><h2 style="color:#fff">Connexion impossible</h2><p class="info" style="color:#f87171">${esc(MU.err||'Erreur de connexion')}</p><p class="info">Le multijoueur a besoin d’Internet (Firebase). Vérifie ton Wi-Fi ou ta 4G puis réessaie. Il ne fonctionne pas depuis claude.ai : héberge le fichier (Firebase Hosting, GitHub Pages…).</p><button class="g" style="width:100%;padding:14px" onclick="mpRetry()">Réessayer</button></div>`;return}
-if(MU.loading||!MU.ready){el.innerHTML='<div class="sset mpgate"><div style="font-size:48px">⏳</div><h2 style="color:#fff">Connexion…</h2><p class="info">Connexion aux serveurs multijoueur</p></div>';return}
-if(!MU.nick){el.innerHTML=`<div class="sset mpgate"><div style="font-size:48px">👥</div><h2 style="color:#fff">Multijoueur</h2><p class="info">Écris ton pseudo pour accéder au poker à plusieurs, à la roulette live et au chat. Ton compte est valable <b>7 jours</b>, puis il est supprimé automatiquement.</p><input id="mpnick" maxlength="16" placeholder="Ton pseudo" onkeydown="if(event.key=='Enter')mpSetNick()"><button class="g" id="mpbtn" style="width:100%;padding:14px" onclick="mpSetNick()">Créer mon compte</button><div class="info" id="mperr" style="color:#f87171;margin-top:8px"></div></div>`;return}
-let d=Math.max(0,Math.ceil((MU.exp-DBX.now())/864e5)),card=(t,ds,a,f,c1,c2,extra)=>`<div class="gc"><div class="art" style="--a:${c1};--b:${c2}">${ART[a]()}</div><div class="gcn">${t}${extra||''}</div><div class="gcd">${ds}</div><button class="g" onclick="${f}">REJOINDRE</button></div>`;
-el.innerHTML=`<div class="mphead"><div class="mpav" style="background:${hue(MU.nick)}">${esc(MU.nick[0].toUpperCase())}</div><div><b style="color:#fff">${esc(MU.nick)}</b><small>🟢 Connecté · compte valable encore ${d} jour${d>1?'s':''}</small></div><button onclick="mpRenameDlg()">✏️ Pseudo</button><button class="rd" onclick="mpDeleteDlg()">Supprimer</button></div>
-<div class="lbl">🟢 En ligne (<span id="mpcnt">0</span>)</div><div class="mpon" id="mpon"></div>
-<div class="cards mpcards">${card('Roulette Live','Une roue pour tout le monde · un tour toutes les 36 s','rl','openLive()','#b91c1c','#1c0a0a',' <span class="rl">LIVE</span>')}${card('Poker Texas Hold’em','Salons de 2 à 6 joueurs · mot de passe possible','pk',"MU.view='poker';mpUI()",'#4338ca','#0b1437')}</div>
-<div id="mpsub"></div>
-<div class="sset" style="margin-top:14px"><div class="lbl">💬 Chat général</div><div class="chat" id="chat"></div><div class="row" style="flex-direction:row;margin:0"><input id="chin" maxlength="160" placeholder="Écris un message…" onkeydown="if(event.key=='Enter')chatSend()" style="flex:1;width:auto"><button class="g" onclick="chatSend()">Envoyer</button></div></div>`;
-mpOnUI();chatUI();if(MU.view=='poker')pmLobby()}
-
-/* ===== ROULETTE LIVE (leader élu, zéro collision) ===== */
-const LV={on:0,want:0,st:null,spun:-1,done:-1,lock:null,players:[],ub:null,subs:[],tk:0,adv:0,saveT:0,cur:-1,lastKey:'',lastBetRound:-1,initDone:0},LVT={bet:20000,spin:9000,result:7000};
-const rlPay=(b,n)=>{let p=0;for(const k in b){if(k[0]=='n'){if(+k.slice(1)==n)p+=b[k]*36}else if(OUT[k][1](n))p+=b[k]*OUT[k][2]}return p};
-function lvLock(){if(LV.on&&(!LV.st||LV.st.phase!='bet')){toast('Mises fermées : attends le prochain tour');return true}return false}
-function lvGuard(i){let keep=i==1&&LV.want;if(LV.on&&!keep)lvLeave();LV.want=0}
-function openLive(){if(!MU.nick)return gp("multi");LV.want=1;openGame(1);LV.want=0;LV.on=1;$('#g1').classList.add('live');$('#gtt1').textContent='Roulette Live 🔴';MU.where='live';lvJoin()}
-async function lvJoin(){
-  pmLobbyOff();await mpReady();mpSubs({chat:false});mpPres(true);
-  RL.b={};RL.h=[];rlT();LV.st=null;LV.spun=LV.done=LV.cur=-1;LV.lock=null;LV.lastKey='';LV.lastBetRound=-1;LV.initDone=0;
-  LV.subs.push(DBX.doc('live/roulette',lvState));
-  LV.tk=setInterval(lvTick,250);
-}
-function lvLeave(){if(!LV.on)return;LV.on=0;LV.subs.forEach(u=>u());LV.subs=[];if(LV.ub)LV.ub();LV.ub=null;clearInterval(LV.tk);clearTimeout(LV.saveT);$('#g1').classList.remove('live');$('#gtt1').textContent='Roulette';MU.where='lobby';mpPres(true);RL.b={};RL.h=[];rlT()}
-function lvState(d){
-  if(!LV.on)return;
-  if(!d){if(!LV.initDone){LV.initDone=1;DBX.txn('live/roulette',cur=>cur?null:{round:1,phase:'bet',start:DBX.TS,result:-1,hist:[]}).catch(()=>{})}return}
-  if(!d.start)return;
-  let prev=LV.st;LV.st=d;
-  if(!prev||prev.round!=d.round){
-    if(LV.ub)LV.ub();LV.players=[];LV.lastKey='';
-    LV.ub=DBX.col('rbets',rows=>{LV.players=rows;lvPUI()},{where:['round','==',d.round]});
-    if(prev&&LV.lastBetRound==prev.round){DBX.del('rbets/'+prev.round+'_'+DBX.uid).catch(()=>{});LV.lastBetRound=-1}
+    await DBX.add('tables/'+id+'/acts',{t:'join',uid:DBX.uid,nick:MU.nick,buy:t.buy,ph:ph||'',reqId,ts:DBX.TS});
+  }catch(e){
+    chg(t.buy);PM.id=null;PM.joining=0;return notify(fsMsg(e),'err')
   }
-  let off=Math.max(0,DBX.now()-d.start);
-  if(d.phase=='bet'&&LV.cur!=d.round){LV.cur=d.round;RL.win=-1;$('#rm').textContent='Place tes mises !'}
-  if(d.phase=='spin'&&LV.spun!=d.round){LV.spun=d.round;LV.lock=cp(RL.b);lvSaveNow();lvAnim(d.result,LVT.spin,off)}
-  if(d.phase=='result'&&LV.done!=d.round){let late=LV.spun!=d.round;LV.done=d.round;LV.spun=d.round;if(late){let i=W.indexOf(d.result);RL.on=0;RL.win=d.result;RL.rel=i*SG;RL.th=((-i*SG)%TAU+TAU)%TAU}lvSettle(d)}
-  lvHist(d);lvPUI();
+  MU.where='poker:'+id;mpPres(true);openGame(10);pmSub();$('#pmt').innerHTML='<div class="room"><div class="roomm">Connexion au salon…</div></div>';
 }
-function lvHist(d){let h=(d.hist||[]).slice(d.phase=='result'?0:1);RL.hist=h;$('#rh').innerHTML='Derniers : '+h.slice(0,14).map(x=>`<b style="color:${x==0?'#4f4':RED.has(x)?'#f66':'#fff'}">${x}</b>`).join(' ')}
-function lvAnim(n,D,off){RL.on=1;RL.win=-1;let i=W.indexOf(n),t0=performance.now()-off,th0=RL.th,Kw=2,Kb=8,ph0=i*SG+th0+TAU*(Kw+Kb);
-(function f(now){let p=Math.min(1,(now-t0)/D),thw=th0+TAU*Kw*(1-Math.pow(1-p,2)),a=ph0-TAU*Kb*(1-Math.pow(1-p,2.5)),q=Math.max(0,Math.min(1,(p-.6)/.4)),ramp=sm(Math.min(1,q*3)),r=160-29*sm(q)+4*Math.sin(q*30)*Math.pow(1-q,2)*ramp;a+=SG*.4*Math.sin(q*24)*Math.pow(1-q,2)*ramp;drawW(thw,{a,r});
-if(p<1)return requestAnimationFrame(f);RL.th=thw%TAU;RL.rel=i*SG;RL.on=0;RL.win=n;rlT()})(performance.now())}
-function lvSettle(d){let n=d.result,b=LV.lock||{},t=Object.values(b).reduce((a,x)=>a+x,0),pay=rlPay(b,n);
-if(t>0){chg(pay);if(pay>t)gW(1,pay-t);RL.last=cp(b);notify(pay>t?`Numéro ${n} : tu gagnes ${fm(pay-t)} !`:pay==t?`Numéro ${n} : mise rendue`:`Numéro ${n} : tu perds ${fm(t-pay)}`,pay>t?'win':pay==t?'info':'err')}
-$('#rm').textContent=`Numéro ${n} ${n?(RED.has(n)?'rouge':'noir'):'vert'} · `+(t?(pay>t?'Gagné +'+fm(pay-t):pay==t?'Mise rendue':'Perdu '+fm(t-pay)):'Pas de mise');RL.b={};RL.h=[];LV.lock=null;LV.lastKey='';rlT()}
-function lvSave(){if(!LV.on)return;clearTimeout(LV.saveT);LV.saveT=setTimeout(lvSaveNow,350)}
-function lvSaveNow(){
-  clearTimeout(LV.saveT);if(!LV.on||!LV.st)return;
-  let t=rlSum(),key=LV.st.round+':'+JSON.stringify(RL.b);if(key==LV.lastKey)return;LV.lastKey=key;
-  let id='rbets/'+LV.st.round+'_'+DBX.uid;
-  if(t>0){LV.lastBetRound=LV.st.round;DBX.set(id,{round:LV.st.round,uid:DBX.uid,nick:MU.nick,bets:cp(RL.b),total:t,ts:DBX.TS}).catch(()=>{})}
-  else if(LV.lastBetRound==LV.st.round){LV.lastBetRound=-1;DBX.del(id).catch(()=>{})}
-}
-function lvLeaderIdx(){let ids=MU.online.filter(u=>u.where=='live').map(u=>u.id);if(!ids.includes(DBX.uid))ids.push(DBX.uid);ids.sort();return ids.indexOf(DBX.uid)}
-function lvTick(){
-  let s=LV.st;if(!s||!s.start)return;let now=DBX.now(),t=now-s.start,dur=LVT[s.phase],left=Math.max(0,dur-t);
-  let ph=$('#lvph');if(ph)ph.textContent={bet:'🟢 Mises ouvertes',spin:'🎡 La roue tourne…',result:'🏁 Résultat'}[s.phase];
-  let tm=$('#lvtm');if(tm)tm.textContent=Math.ceil(left/1000)+' s';
-  let f=$('#lvfill');if(f)f.style.width=(100*Math.min(1,t/dur))+'%';
-  if(left<=0&&!LV.adv){
-    LV.adv=1;
-    let idx=lvLeaderIdx(),delay=idx===0?40+Math.random()*120:Math.min(6000,1500+idx*1000+Math.random()*400);
-    setTimeout(()=>{
-      let c=LV.st;
-      if(LV.on&&c&&c.round==s.round&&c.phase==s.phase){lvAdv(s.round,s.phase).catch(()=>{})}
-      setTimeout(()=>{LV.adv=0},800);
-    },delay);
-  }
-}
-async function lvAdv(round,phase){await DBX.txn('live/roulette',cur=>{if(!cur||cur.round!=round||cur.phase!=phase)return null;
-if(phase=='bet'){let r=R(37);return{phase:'spin',start:DBX.TS,result:r,hist:[r,...(cur.hist||[])].slice(0,20)}}if(phase=='spin')return{phase:'result',start:DBX.TS};return{round:cur.round+1,phase:'bet',start:DBX.TS,result:-1}})}
-function lvPUI(){let el=$('#lvp');if(!el)return;let s=LV.st,res=s&&s.phase=='result'?s.result:-1;
-el.innerHTML=`<span><b>👥 ${LV.players.length}</b> joueur${LV.players.length>1?'s':''} · mises de ce tour</span>`+LV.players.map(p=>{let t=p.total||0,pay=res>=0?rlPay(p.bets||{},res):-1;return`<span class="${p.uid==DBX.uid?'me':''}">${esc(p.nick||'?')} · ${fm(t)}${pay>=0?` <b class="${pay>t?'w':pay<t?'l':''}">${pay>t?'+'+fm(pay-t):pay==t?'=':'-'+fm(t-pay)}</b>`:''}</span>`}).join('')}
 
-/* ===== POKER MULTIJOUEUR : SALONS (WriteBatch + docChanges + anti auto-kick) ===== */
-const PMB=[2,10,50,200],PMT=25000,PM={id:null,t:null,host:false,E:null,mine:null,subs:[],seated:false,joining:false,me:-1,outDone:0,oldOut:false,key:'',lastStack:0,tm:0,seenB:0,_batch:false,_dirty:false};
-const pmc=a=>a.map(n=>({r:n>>2,s:n&3,f:0})),pmNew=(uid,nick,stack,ready)=>({uid,nick,stack,bet:0,tot:0,fold:true,allin:false,acted:false,tmo:0,leaving:false,ready:!!ready});
-async function pwHash(id,p){if(!p)return '';try{let b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id+':'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of id+':'+p)h=(h*131+c.charCodeAt(0))>>>0;return 'x'+h}}
-function pmLog(m){let E=PM.E;E.log.push(m);if(E.log.length>12)E.log.shift()}
-function pmPost(i,a){let s=PM.E.seats[i];a=Math.max(0,Math.min(a,s.stack));s.stack-=a;s.bet+=a;s.tot+=a;if(s.stack==0)s.allin=true}
-const pmLive=()=>PM.E.seats.map((s,j)=>s&&!s.fold?j:-1).filter(j=>j>=0),pmMax=()=>Math.max(0,...PM.E.seats.map(q=>q?q.bet:0)),pmPot=()=>PM.E.seats.reduce((a,s)=>a+(s?s.tot:0),0);
-const pmFrom=(i,l)=>l.length?(l.find(j=>j>i)??l[0]):-1,pmAlive=()=>PM.E.seats.map((s,i)=>s&&s.stack>0&&!s.leaving?i:-1).filter(i=>i>=0);
-function pmNextAct(i){let E=PM.E;for(let k=1;k<=6;k++){let j=(i+k)%6,s=E.seats[j];if(s&&!s.fold&&!s.allin&&s.stack>0)return j}return -1}
-function pmSetTurn(){PM.E.turnEnd=DBX.now()+PMT}
-function pmSnap(full){let E=PM.E,dyn={status:E.status,hb:DBX.TS,seats:E.seats.map(s=>s?{uid:s.uid,nick:s.nick,stack:s.stack,bet:s.bet,tot:s.tot,fold:s.fold,allin:s.allin,leaving:s.leaving,ready:s.ready}:null),dealer:E.dealer,hand:E.hand,street:E.street,board:E.board,turn:E.turn,turnEnd:E.turnEnd||0,lr:E.lr,pot:E.status=='playing'?pmPot():(E.lastPot||0),log:E.log.slice(-8),out:E.out,res:E.res||'',show:E.show||{},win:E.winners||[]};
-if(!full)return dyn;return{name:E.name,desc:E.desc||'',pw:E.pw||'',max:E.max,host:DBX.uid,hostNick:MU.nick,bb:E.bb,buy:E.buy,...dyn}}
-function pmPub(full){let E=PM.E;if(!E)return Promise.resolve();if(PM._batch&&!full){PM._dirty=true;return Promise.resolve()}E.hbT=DBX.now();let d=pmSnap(full);return(full?DBX.set('tables/'+PM.id,d):DBX.upd('tables/'+PM.id,d)).catch(fsErr)}
-function pmResetReady(){PM.E.seats.forEach(s=>{if(s)s.ready=s.uid==DBX.uid})}
-function pmClean(){let E=PM.E;E.seats.forEach((s,i)=>{if(!s)return;if(s.leaving||(s.stack<=0&&s.uid!=DBX.uid)){E.out[s.uid]=s.stack;E.seats[i]=null}})}
-function pmStartHand(){
-  let E=PM.E;if(!E||E.status=='closed')return;clearTimeout(E.nt);pmClean();let al=pmAlive();
-  if(al.length<2){E.status='lobby';E.turn=-1;E.board=[];E.show=null;E.winners=[];pmResetReady();pmLog('Salon en attente : il faut 2 joueurs prêts');pmPub();return}
-  E.status='playing';E.hand++;E.res='';E.show=null;E.winners=[];E.street=0;E.board=[];E.hole={};E.lr=E.bb;E.lastPot=0;E.deck=deck().map(c=>c.r*4+c.s);
-  E.seats.forEach(s=>{if(s){s.bet=0;s.tot=0;s.allin=false;s.acted=false;s.fold=!(s.stack>0&&!s.leaving)}});
-  E.dealer=E.dealer<0?al[0]:pmFrom(E.dealer,al);let hu=al.length==2,sbi=hu?E.dealer:pmFrom(E.dealer,al),bbi=pmFrom(sbi,al);pmPost(sbi,E.sb);pmPost(bbi,E.bb);
-  let ops=[];
-  al.forEach(i=>{let u=E.seats[i].uid,h=[E.deck.pop(),E.deck.pop()];E.hole[u]=h;ops.push({t:'set',p:'tables/'+PM.id+'/hands/'+u,o:{hand:E.hand,c:h}})});
-  pmLog('Main #'+E.hand);E.turn=pmNextAct(bbi);
-  if(E.turn<0){E.turn=-1;E.hbT=DBX.now();ops.push({t:'upd',p:'tables/'+PM.id,o:pmSnap(false)});DBX.batch(ops).catch(fsErr);setTimeout(pmStreet,1100);return}
-  pmSetTurn();E.hbT=DBX.now();ops.push({t:'upd',p:'tables/'+PM.id,o:pmSnap(false)});DBX.batch(ops).catch(fsErr);
-}
-function pmAct(i,t,x){let E=PM.E,s=E.seats[i];if(!s||E.turn!=i||E.status!='playing')return;let mx=pmMax(),nm=s.nick;
-if(t=='f'){s.fold=true;pmLog(nm+' se couche')}
-else if(t=='r'){let cap=s.bet+s.stack,to=Math.min(Math.max(x|0,0),cap);if(to<=mx)t='c';else{if(to<mx+E.lr&&to<cap)to=Math.min(mx+E.lr,cap);let inc=to-mx;if(inc>=E.lr)E.lr=inc;pmPost(i,to-s.bet);s.acted=true;E.seats.forEach((q,j)=>{if(q&&j!=i&&!q.fold&&!q.allin)q.acted=false});pmLog(nm+(mx?' relance à ':' mise ')+fm(to)+(s.allin?' (tapis)':''))}}
-if(t=='c'||t=='k'){let a=Math.min(mx-s.bet,s.stack);pmPost(i,a);s.acted=true;pmLog(a>0?nm+' suit '+fm(a):nm+' checke')}
-pmNext(i)}
-function pmNext(i){let E=PM.E,live=pmLive();if(live.length==1)return pmAward(live[0]);let mx=pmMax(),need=live.filter(j=>{let q=E.seats[j];return !q.allin&&q.stack>0&&(!q.acted||q.bet<mx)});if(!need.length)return pmStreet();E.turn=pmFrom(i,need);pmSetTurn();pmPub()}
-function pmStreet(){let E=PM.E;if(E.status!='playing')return;E.seats.forEach(s=>{if(s){s.bet=0;s.acted=false}});E.lr=E.bb;E.street++;if(E.street>3)return pmShow();
-let n=E.street==1?3:1;for(let k=0;k<n;k++)E.board.push(E.deck.pop());let live=pmLive(),act=live.filter(j=>!E.seats[j].allin&&E.seats[j].stack>0);
-if(act.length<2){E.turn=-1;pmPub();return setTimeout(pmStreet,1200)}E.turn=pmNextAct(E.dealer);pmSetTurn();pmPub()}
-function pmEnd(pot){let E=PM.E;E.lastPot=pot;E.seats.forEach(s=>{if(s){s.bet=0;s.tot=0}});E.turn=-1;E.status='between';pmPub();E.nt=setTimeout(pmStartHand,7000)}
-function pmAward(w){let E=PM.E,tot=pmPot();E.seats[w].stack+=tot;E.res=E.seats[w].nick+' remporte '+fm(tot);E.winners=[w];E.show={};pmEnd(tot)}
-function pmShow(){let E=PM.E,live=pmLive(),scm={};live.forEach(j=>{scm[j]=sc(pmc(E.hole[E.seats[j].uid].concat(E.board)))});E.show={};live.forEach(j=>E.show[E.seats[j].uid]=E.hole[E.seats[j].uid]);
-let lv=[...new Set(live.map(j=>E.seats[j].tot))].sort((a,b)=>a-b),prev=0,won={},tot=pmPot(),given=0;
-lv.forEach(L=>{let pot=0;E.seats.forEach(s=>{if(s)pot+=Math.max(0,Math.min(s.tot,L)-Math.min(s.tot,prev))});let el=live.filter(j=>E.seats[j].tot>=L),best=Math.max(...el.map(j=>scm[j])),ws=el.filter(j=>scm[j]==best);ws.forEach((j,k)=>{let a=Math.floor(pot/ws.length)+(k==0?pot%ws.length:0);won[j]=(won[j]||0)+a;given+=a});prev=L});
-if(given<tot){let b=Math.max(...live.map(j=>scm[j])),j=live.find(j=>scm[j]==b);won[j]=(won[j]||0)+tot-given}
-let msg=[];Object.entries(won).forEach(([j,a])=>{E.seats[j].stack+=a;msg.push(E.seats[j].nick+' +'+fm(a)+' ('+CAT[Math.floor(scm[j]/1e7)]+')')});E.res=msg.join(' · ');E.winners=Object.keys(won).map(Number);pmEnd(tot)}
-function pmLeaveSeat(i){let E=PM.E,s=E.seats[i];if(!s)return;if(E.status=='playing'){s.leaving=true;if(!s.fold){if(E.turn==i)pmAct(i,'f');else{s.fold=true;pmLog(s.nick+' quitte la table');let l=pmLive();if(l.length==1)pmAward(l[0]);else pmPub()}}else pmPub()}
-else{E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' quitte le salon');pmPub()}}
-function pmKick(i){let E=PM.E;if(!PM.host||!E)return;let s=E.seats[i];if(!s||s.uid==DBX.uid)return;if(E.status=='playing'||E.status=='between'){toast('Expulsion possible uniquement en salle d’attente');return}E.out[s.uid]=s.stack;E.seats[i]=null;pmLog(s.nick+' a été expulsé');pmPub()}
-function pmApply(r){let E=PM.E,i=E.seats.findIndex(s=>s&&s.uid==r.uid);
-if(r.t=='join'){if(i>=0)return;let f=-1;for(let k=0;k<E.max;k++)if(!E.seats[k]){f=k;break}
-if(f<0||E.status=='closed'||r.buy!=E.buy||(E.pw&&r.ph!==E.pw)){E.out[r.uid]=(E.out[r.uid]||0)+r.buy;pmLog((r.nick||'?')+' refusé ('+(f<0?'complet':r.buy!=E.buy?'buy-in différent':E.pw&&r.ph!==E.pw?'mot de passe':'fermé')+')');pmPub();return}
-delete E.out[r.uid];
-MU.seen[r.uid]=DBX.now();
-let ns=pmNew(r.uid,String(r.nick||'?').slice(0,16),r.buy,E.status!='lobby');ns.joinedAt=DBX.now();
-E.seats[f]=ns;pmLog(r.nick+' rejoint le salon');pmPub()}
-else if(r.t=='leave'){if(i>=0)pmLeaveSeat(i)}else if(r.t=='ack'){delete E.out[r.uid];pmPub()}
-else if(r.t=='ready'){if(i>=0&&E.status=='lobby'){E.seats[i].ready=!!r.v;pmPub()}}
-else if(i>=0&&r.hand==E.hand&&E.turn==i&&E.status=='playing')pmAct(i,r.t,r.x)}
-function pmActs(rows){
-  let E=PM.E;if(!E)return;
-  let dels=[];PM._batch=true;PM._dirty=false;
-  rows.sort((a,b)=>(a.ts||0)-(b.ts||0)).forEach(r=>{
-    if(E.acts.has(r.id))return;E.acts.add(r.id);
-    dels.push({t:'del',p:'tables/'+PM.id+'/acts/'+r.id});
-    pmApply(r);
+function pmSub(){
+  pmLobbyOff();
+  PM.sub=DBX.doc('tables/'+PM.id,(d,pending)=>{
+    if(pending&&!PM.host)return;
+    if(!d){if(PM.E&&!PM.host){let r=PM.E.seats.find(s=>s&&s.uid==DBX.uid);pmCredit(r?r.stk:0,'Salon fermé')}return}
+    pmState(d);
   });
-  PM._batch=false;
-  if(PM._dirty){PM._dirty=false;pmPub()}
+  if(PM.host){
+    PM.hb=setInterval(()=>{if(PM.id&&PM.host)DBX.upd('tables/'+PM.id,{hb:DBX.TS}).catch(()=>{})},25000);
+    DBX.listCol('tables/'+PM.id+'/acts').then(rows=>{
+      if(!PM.id||!PM.host)return;
+      let pending=rows.filter(r=>!PM.seenAct.has(r.id));
+      pending.forEach(r=>PM.seenAct.add(r.id));
+      PM._initActsDone=1;
+      if(pending.length)pmActs(pending);
+    }).catch(()=>{PM._initActsDone=1});
+    PM.actSub=DBX.colAdded('tables/'+PM.id+'/acts',rows=>{
+      let nw=rows.filter(r=>!PM.seenAct.has(r.id));
+      nw.forEach(r=>PM.seenAct.add(r.id));
+      if(nw.length)pmActs(nw);
+    });
+  }
+}
+
+function pmPub(){
+  let E=PM.E;if(!E||!PM.host)return;
+  E.seatCnt=E.seats.filter(Boolean).length;
+  let pub={id:E.id,name:E.name,desc:E.desc,buy:E.buy,bb:E.bb,pw:E.pw,host:E.host,hostNick:E.hostNick,status:E.status,
+    seats:E.seats.map(s=>s?{uid:s.uid,nick:s.nick,stk:s.stk,ready:s.ready,out:s.out,bet:s.bet||0,fold:s.fold||0,allin:s.allin||0,last:s.last||''}:null),
+    seatCnt:E.seatCnt,board:E.board,pot:E.pot,turn:E.turn,dealer:E.dealer,bet:E.bet,minR:E.minR,street:E.street||0,log:E.log,winners:E.winners||[],
+    out:E.out||{},rejectReason:E.rejectReason||{},hb:DBX.TS,ts:E.ts||DBX.TS};
+  PM.pub=Date.now();
+  DBX.set('tables/'+E.id,pub).catch(()=>{});
+}
+
+function pmActs(rows){
+  let E=PM.E;if(!E||!PM.host)return;
+  let dels=[],chgE=0;
+  for(const r of rows){
+    dels.push({t:'del',p:'tables/'+E.id+'/acts/'+r.id});
+    if(r.t=='join'){
+      let ex=E.seats.findIndex(s=>s&&s.uid==r.uid);
+      if(ex>=0){
+        if(E.rejectReason&&E.rejectReason[r.uid])delete E.rejectReason[r.uid];
+        if(E.out&&E.out[r.uid]!=null)delete E.out[r.uid];
+        chgE=1;
+        continue;
+      }
+      let f=E.seats.findIndex(s=>!s);
+      if(f<0||E.status=='closed'||r.buy!=E.buy||(E.pw&&r.ph!==E.pw)){
+        let reason=f<0?'full':r.buy!=E.buy?'buy':(E.pw&&r.ph!==E.pw)?'pw':'closed';
+        E.out[r.uid]=(E.out[r.uid]||0)+r.buy;
+        E.rejectReason=E.rejectReason||{};
+        E.rejectReason[r.uid]=reason;
+        chgE=1;
+        continue;
+      }
+      if(E.rejectReason&&E.rejectReason[r.uid])delete E.rejectReason[r.uid];
+      E.seats[f]={uid:r.uid,nick:r.nick,stk:r.buy,ready:0,out:0,hole:[]};
+      chgE=1;
+    }else if(r.t=='ready'){let s=E.seats.find(x=>x&&x.uid==r.uid);if(s){s.ready=s.ready?0:1;chgE=1}}
+    else if(r.t=='leave'){let i=E.seats.findIndex(x=>x&&x.uid==r.uid);if(i>=0){let s=E.seats[i];if(s.stk>0)E.out[s.uid]=(E.out[s.uid]||0)+s.stk;E.seats[i]=null;chgE=1}}
+    else if(r.t=='kick'&&r.uid==E.host){let s=E.seats[r.seat];if(s&&s.uid!=E.host){E.out[s.uid]=(E.out[s.uid]||0)+s.stk;E.seats[r.seat]=null;chgE=1}}
+    else if(r.t=='pk'){let i=E.seats.findIndex(x=>x&&x.uid==r.uid);if(i==E.turn&&E.status=='playing'){pmAct(i,r.act,r.amt);chgE=0}}
+    else if(r.t=='ack'){if(E.out&&E.out[r.uid]!=null){delete E.out[r.uid];if(E.rejectReason)delete E.rejectReason[r.uid];chgE=1}}
+  }
+  if(chgE)pmPub();
   if(dels.length)DBX.batch(dels).catch(()=>{});
 }
-function pmTick(){let E=PM.E;if(!E||E.status=='closed')return;let now=DBX.now();
-if(E.status=='playing'&&E.turn>=0&&now>E.turnEnd){let s=E.seats[E.turn];if(s){s.tmo=(s.tmo||0)+1;let can=pmMax()-s.bet<=0;if(s.tmo>=3)s.leaving=true;pmAct(E.turn,can?'k':'f')}}
-if(now-(E.hbT||0)>45000)pmPub();
-E.seats.forEach((s,i)=>{if(s&&s.uid!=DBX.uid&&MU.seen[s.uid]&&now-(s.joinedAt||0)>60000&&now-MU.seen[s.uid]>240000&&!s.leaving)pmLeaveSeat(i)})}
-function pmGoNow(){if(!PM.host||!PM.E||PM.E.status!='lobby')return;let E=PM.E;if(pmAlive().length<2)return toast('Il faut au moins 2 joueurs dans le salon');if(E.seats.some(s=>s&&!s.ready))return toast('Tous les joueurs ne sont pas prêts');pmLog('La partie commence !');pmStartHand()}
-function pmReady(){let t=PM.t,s=t&&PM.me>=0?t.seats[PM.me]:null;if(!s||t.status!='lobby')return;let v=!s.ready;if(PM.host){PM.E.seats[PM.me].ready=v;pmPub()}else{DBX.add('tables/'+PM.id+'/acts',{t:'ready',v,uid:DBX.uid,ts:DBX.TS});PM.key=''}}
 
-/* ---- créer / modifier un salon ---- */
-const salonForm=(o,edit,n)=>`<label class="lbl">Nom du salon</label><input id="dn" maxlength="28" value="${esc(o.name||'')}" placeholder="Ex : Les rois du bluff">
-<label class="lbl">Description</label><input id="dd" maxlength="80" value="${esc(o.desc||'')}" placeholder="Ex : Ambiance chill, tout le monde est le bienvenu">
-<div class="g2"><div><label class="lbl">Joueurs max</label><select id="dm">${[2,3,4,5,6].map(k=>`<option value="${k}" ${k==(o.max||6)?'selected':''} ${edit&&k<n?'disabled':''}>${k} joueurs</option>`).join('')}</select></div><div><label class="lbl">Blinds · buy-in</label><select id="db" ${edit&&n>1?'disabled':''}>${PMB.map(b=>`<option value="${b}" ${b==(o.bb||10)?'selected':''}>${b/2}/${b} · ${fm(b*100)}</option>`).join('')}</select></div></div>
-<label class="lbl">Mot de passe ${edit?'(laisser vide = inchangé)':'(optionnel)'}</label><input id="dp" maxlength="20" type="text" autocomplete="off" placeholder="${edit&&o.pw?'🔒 un mot de passe est défini':'aucun'}">${edit&&o.pw?'<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="dpx" style="width:auto;margin:0"> Retirer le mot de passe</label>':''}`;
-function pmCreateDlg(){if(PM.id)return;dlgOpen('Créer un salon',salonForm({name:MU.nick+' · salon'}),'Créer',async()=>{let name=($('#dn').value||'').trim().slice(0,28),desc=($('#dd').value||'').trim().slice(0,80),max=+$('#dm').value,bb=+$('#db').value,pw=($('#dp').value||'').trim(),buy=bb*100;
-if(name.length<3)return 'Le nom doit faire au moins 3 caractères';if(bal<buy)return 'Solde insuffisant : buy-in '+fm(buy);await mpReady();let id=rid(),ph=await pwHash(id,pw);chg(-buy);PM.id=id;PM.host=true;PM.outDone=0;PM.oldOut=false;PM.joining=false;
-PM.E={seats:Array(6).fill(null),dealer:-1,hand:0,street:0,board:[],deck:[],hole:{},turn:-1,lr:bb,log:[],out:{},status:'lobby',bb,sb:bb/2,buy,max,name,desc,pw:ph,res:'',show:null,turnEnd:0,acts:new Set(),winners:[],lastPot:0};
-PM.E.seats[0]=pmNew(DBX.uid,MU.nick,buy,true);pmSave(buy);await pmPub(true);pmOpen()})}
-function pmEditDlg(){let E=PM.E;if(!PM.host||!E||E.status!='lobby')return toast('Modification possible uniquement en salle d’attente');let n=E.seats.filter(Boolean).length;
-dlgOpen('Modifier le salon',salonForm({name:E.name,desc:E.desc,max:E.max,bb:E.bb,pw:E.pw},true,n),'Enregistrer',async()=>{let name=($('#dn').value||'').trim().slice(0,28);if(name.length<3)return 'Le nom doit faire au moins 3 caractères';
-E.name=name;E.desc=($('#dd').value||'').trim().slice(0,80);E.max=Math.max(n,+$('#dm').value);let np=($('#dp').value||'').trim();if(np)E.pw=await pwHash(PM.id,np);else if($('#dpx')&&$('#dpx').checked)E.pw='';
-if(n==1&&+$('#db').value!=E.bb){let nb=+$('#db').value,nbuy=nb*100,diff=nbuy-E.buy;if(diff>0&&bal<diff)return 'Solde insuffisant pour ce buy-in';chg(-diff);E.bb=nb;E.sb=nb/2;E.buy=nbuy;E.lr=nb;E.seats[PM.me].stack=nbuy}
-pmLog('Salon modifié par l’hôte');await pmPub(true);notify('Salon modifié','win')})}
-async function pmJoin(id){
-  await mpReady();
-  let t=await DBX.get('tables/'+id);
-  if(!t||t.status=='closed')return toast('Salon introuvable');
-  if(t.host==DBX.uid)return toast('Tu es déjà l’hôte de ce salon (teste dans une fenêtre privée ou un autre navigateur)');
-  let mine=t.seats.some(s=>s&&s.uid==DBX.uid);
-  const go=async ph=>{
-    if(!mine){
-      if(t.seats.filter(Boolean).length>=(t.max||6))return 'Ce salon est complet';
-      if(bal<t.buy)return 'Solde insuffisant : buy-in '+fm(t.buy);
-      chg(-t.buy);
-      await DBX.add('tables/'+id+'/acts',{t:'join',uid:DBX.uid,nick:MU.nick,buy:t.buy,ph:ph||'',ts:DBX.TS});
-      PM.joining=true;
+function pmState(d){
+  if(!PM.host){
+    let me=d.seats?d.seats.findIndex(s=>s&&s.uid==DBX.uid):-1;
+    if(me>=0){PM.seated=1;PM.joining=0;PM.oldOut=0}
+    if(d.out&&d.out[DBX.uid]!=null&&!PM.outDone&&!PM.joining){
+      PM.outDone=1;let a=d.out[DBX.uid];
+      let reason=d.rejectReason&&d.rejectReason[DBX.uid];
+      let label=reason=='full'?'Salon complet':reason=='pw'?'Mot de passe invalide':reason=='buy'?'Buy-in incompatible':'Entrée refusée';
+      DBX.add('tables/'+PM.id+'/acts',{t:'ack',uid:DBX.uid,ts:DBX.TS}).catch(()=>{});
+      return pmCredit(a,(a>0?label+' : +'+fm(a):label));
     }
-    PM.id=id;PM.host=false;PM.outDone=0;PM.oldOut=!!(t.out&&t.out[DBX.uid]!=null);pmSave(t.buy);pmOpen();return null;
-  };
-  if(t.pw&&!mine){dlgOpen('Salon verrouillé 🔒',`<p class="info">${esc(t.name)}</p><label class="lbl">Mot de passe</label><input id="dpw" type="text" autocomplete="off" maxlength="20" onkeydown="if(event.key=='Enter')$('#dlgok').click()">`,'Entrer',async()=>{let ph=await pwHash(id,($('#dpw').value||'').trim());if(ph!==t.pw)return 'Mot de passe incorrect';return await go(ph)})}
-  else{let e=await go('');if(e)toast(e)}
+    if(PM.E&&me<0&&!PM.joining){return pmCredit(0,'Tu as été retiré du salon')}
+    PM.E=d;
+    if(d.status=='playing'&&d.board&&d.board.length>=3)pmPriv();
+    pmR();
+  }else{
+    let kept=PM.E?PM.E.seats.map(s=>s?{...s,hole:s.hole||[]}:null):d.seats;
+    PM.E={...d,seats:kept,deck:PM.E?PM.E.deck:[],out:d.out||{},rejectReason:d.rejectReason||{}};
+    pmR();
+  }
 }
-function pmSave(buy){try{localStorage.setItem('rcpm',JSON.stringify({id:PM.id,buy,host:PM.host,uid:DBX.uid}))}catch(e){}}
-function pmOpen(){pmLobbyOff();mpSubs({chat:false});PM.key='';PM.t=null;PM.me=-1;PM.mine=null;PM.seenB=0;openGame(10);MU.where='poker:'+PM.id;mpPres(true);pmSub();pmRender();pmActUI()}
-function pmSub(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);PM.subs.push(DBX.doc('tables/'+PM.id,pmState));PM.subs.push(DBX.doc('tables/'+PM.id+'/hands/'+DBX.uid,d=>{PM.mine=d;pmRender()}));
-if(PM.host){PM.subs.push(DBX.colAdded('tables/'+PM.id+'/acts',pmActs));PM.tm=setInterval(pmTick,1000)}}
-function pmState(d){if(!PM.id)return;if(!d){if(PM.seated||PM.joining)pmCredit(PM.lastStack||0,'Le salon n’existe plus');return}
-PM.t=d;let me=d.seats.findIndex(s=>s&&s.uid==DBX.uid);PM.me=me;
-if(me>=0){PM.seated=true;PM.joining=false;PM.oldOut=false;PM.lastStack=d.seats[me].stack}
-if(PM.oldOut&&(!d.out||d.out[DBX.uid]==null))PM.oldOut=false;
-if(!PM.oldOut&&d.out&&d.out[DBX.uid]!=null&&!PM.outDone){PM.outDone=1;let a=d.out[DBX.uid];if(PM.host){delete PM.E.out[DBX.uid]}else DBX.add('tables/'+PM.id+'/acts',{t:'ack',uid:DBX.uid,ts:DBX.TS});return pmCredit(a,a>0?'Tu quittes le salon : +'+fm(a):'Tu n’as plus de jetons')}
-pmRender();pmActUI()}
-function pmCredit(a,msg){PM.seated=false;PM.joining=false;PM.oldOut=false;if(a>0)chg(a);notify(msg,a>0?'win':'info');pmExit()}
-function pmExit(){PM.subs.forEach(u=>u());PM.subs=[];clearInterval(PM.tm);let id=PM.id,E=PM.E;PM.id=null;PM.t=null;PM.host=false;PM.seated=false;PM.oldOut=false;PM.E=null;try{localStorage.removeItem('rcpm')}catch(e){}if(E){clearTimeout(E.nt);setTimeout(()=>DBX.del('tables/'+id).catch(()=>{}),15000)}MU.where='lobby';mpPres(true);MU.view='poker';gp('multi')}
-async function pmLeave(){if(!PM.id)return;if(PM.host){let E=PM.E;clearTimeout(E.nt);E.seats.forEach(s=>{if(s&&s.uid!=DBX.uid)E.out[s.uid]=s.stack+s.tot});let me=E.seats.find(s=>s&&s.uid==DBX.uid),mine=me?me.stack+me.tot:0;E.seats=E.seats.map(()=>null);E.status='closed';await pmPub(false);PM.seated=false;if(mine>0)chg(mine);notify('Salon fermé'+(mine>0?' : +'+fm(mine):''),'info');pmExit()}
-else if(PM.me>=0)DBX.add('tables/'+PM.id+'/acts',{t:'leave',uid:DBX.uid,ts:DBX.TS});else{if(PM.joining)return toast('Connexion au salon…');pmExit()}}
-function pmRebuy(){let E=PM.E,i=E?E.seats.findIndex(s=>s&&s.uid==DBX.uid):-1;if(i<0||E.seats[i].stack>0)return;if(bal<E.buy)return toast('Solde insuffisant');chg(-E.buy);E.seats[i].stack=E.buy;pmPub()}
-async function pmRecover(){let r=null;try{r=JSON.parse(localStorage.getItem('rcpm')||'null')}catch(e){}if(!r||PM.id)return;try{localStorage.removeItem('rcpm')}catch(e){}
-if(r.host){chg(r.buy);DBX.del('tables/'+r.id).catch(()=>{});notify('Ton salon précédent a été fermé : buy-in rendu '+fm(r.buy),'info');return}
-let t=await DBX.get('tables/'+r.id);if(t&&t.status!='closed'&&t.seats.some(s=>s&&s.uid==DBX.uid)){PM.id=r.id;PM.host=false;PM.outDone=0;PM.oldOut=false;pmSave(r.buy);pmOpen();notify('Reconnecté à ton salon','info')}else{chg(r.buy);notify('Ton salon n’existe plus : buy-in rendu '+fm(r.buy),'info')}}
 
-/* ---- salon multijoueur : liste des salons (filtre serveur) ---- */
-function pmLobby(){let s=$('#mpsub');if(!s)return;MU.view='poker';s.innerHTML=`<div class="sset" style="margin-top:14px"><div class="row" style="flex-direction:row;justify-content:space-between;align-items:center;margin:0 0 12px;flex-wrap:wrap"><div><b style="color:#fff;font-size:20px">♠ Salon multijoueur</b><div class="info">Poker Texas Hold’em · rejoins un salon ou crée le tien</div></div><button onclick="MU.view='home';pmLobbyOff();mpUI()">✕ Fermer</button></div><div class="cards sal" id="pmtl"></div></div>`;
-if(!MU.tabsU)MU.tabsU=DBX.col('tables',rows=>{MU.tabs=rows;pmTabs()},{where:['status','in',['lobby','playing','between']],limit:30});pmTabs()}
-function pmLobbyOff(){if(MU.tabsU){MU.tabsU();MU.tabsU=null}}
-function pmTabs(){let e=$('#pmtl');if(!e)return;let now=DBX.now(),l=(MU.tabs||[]).filter(t=>t.status&&t.status!='closed'&&t.seats&&now-(t.hb||now)<100000).sort((a,b)=>b.seats.filter(Boolean).length-a.seats.filter(Boolean).length);
-let st={lobby:['⏳ En attente','#f59e0b'],playing:['🔴 En jeu','#ef4444'],between:['🔴 En jeu','#ef4444']};
-e.innerHTML=`<div class="salon new" onclick="pmCreateDlg()"><div class="plus">+</div><b>Créer un salon</b><small>Nom, description, joueurs, mot de passe…</small></div>`+l.map(t=>{let n=t.seats.filter(Boolean).length,mx=t.max||6,full=n>=mx,s=st[t.status]||st.lobby;return`<div class="salon" style="--h:${hue(t.name).replace('hsl(','').split(' ')[0]}"><div class="sh"><span class="spd">♠</span><span class="sst" style="background:${s[1]}">${s[0]}</span>${t.pw?'<span class="slk">🔒</span>':''}</div><div class="sb"><b>${esc(t.name)}</b><p>${esc(t.desc||'Aucune description')}</p><div class="sm"><span>👥 ${n}/${mx}</span><span>🃏 ${t.bb/2}/${t.bb}</span><span>💰 ${fm(t.buy)}</span></div><small>Hôte : ${esc(t.hostNick||'?')}</small></div><button class="${full?'':'g'}" ${full?'disabled':''} onclick="pmJoin('${t.id}')">${full?'Complet':t.pw?'🔒 Rejoindre':'Rejoindre'}</button></div>`}).join('')||''}
+function pmPriv(){
+  if(!PM.id||PM.host)return;
+  if(PM.msgU)PM.msgU();
+  PM.msgU=DBX.doc('tables/'+PM.id+'/priv/'+DBX.uid,m=>{if(!m||!PM.E)return;let i=PM.E.seats.findIndex(s=>s&&s.uid==DBX.uid);if(i>=0){PM.E.seats[i].hole=m.hole||[];pmR()}});
+}
 
-/* ---- salle d'attente + table de jeu ---- */
-function pmRoomHTML(t){let n=t.seats.filter(Boolean).length,rd=t.seats.filter(s=>s&&s.ready).length,rows='';
-for(let k=0;k<(t.max||6);k++){let s=t.seats[k];rows+=s?`<div class="rrow"><span class="pmav" style="background:${hue(s.uid)};margin:0">${esc((s.nick||'?')[0].toUpperCase())}</span><b>${esc(s.nick)}${s.uid==t.host?' 👑':''}${s.uid==DBX.uid?' (toi)':''}</b><span class="rst ${s.ready?'ok':''}">${s.ready?'✅ Prêt':'⏳ Pas prêt'}</span>${PM.host&&s.uid!=DBX.uid?`<button class="rk" onclick="pmKick(${k})">Expulser</button>`:''}</div>`:`<div class="rrow em">Place libre</div>`}
-return`<div class="room"><div class="roomh"><span class="spd">♠</span><div><b>${esc(t.name)}</b> ${t.pw?'🔒':''}<small>${esc(t.desc||'Aucune description')}</small></div></div><div class="sm"><span>🃏 Blinds ${t.bb/2}/${t.bb}</span><span>💰 Buy-in ${fm(t.buy)}</span><span>👥 ${n}/${t.max||6}</span><span>👑 ${esc(t.hostNick||'?')}</span></div>${rows}<div class="roomm">${n<2?'En attente d’autres joueurs… (2 minimum)':rd<n?`${rd}/${n} joueurs prêts`:'Tout le monde est prêt !'}</div></div>`}
-function pmRender(){let t=PM.t,el=$('#pmt');if(!t||!el)return;if(t.status=='lobby'){el.innerHTML=pmRoomHTML(t);return}
-let me=PM.me>=0?PM.me:0,mine=PM.mine&&PM.mine.hand==t.hand?pmc(PM.mine.c):null,sh=t.show||{},inHand=t.status=='playing'||t.status=='between',h='';
-if(DBX.now()-(t.hb||DBX.now())>120000&&t.status!='closed'&&!PM.host)h+=`<div class="pmwarn">⚠️ L’hôte semble déconnecté</div>`;
-const SLn={2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};let order=[],slot={};for(let k=0;k<6;k++){let i=(me+k)%6;if(t.seats[i])order.push(i)}order.forEach((i,k)=>slot[i]=(SLn[order.length]||[0,1,2,3,4,5])[k]);
-t.seats.forEach((s,i)=>{if(!s)return;let r=slot[i],isMe=i==PM.me,turn=t.status=='playing'&&t.turn==i,cds=sh[s.uid]?pmc(sh[s.uid]):(isMe&&mine?mine:null),ch='';
-if(inHand&&!(s.fold&&t.status=='playing')&&(!s.fold||sh[s.uid])){ch=cds?cds.map(c=>cardH(c)).join(''):cardH(0,1)+cardH(0,1)}
-h+=`<div class="pms p${r}${s.fold&&inHand?' fd':''}${turn?' tn':''}${(t.win||[]).includes(i)?' wn':''}"><div class="pmc">${ch}</div><div class="pmi"><span class="pmav" style="background:${hue(s.uid)}">${esc((s.nick||'?')[0].toUpperCase())}</span><b>${esc(s.nick)}${i==t.dealer&&inHand?'<u>D</u>':''}</b><small>${fm(s.stack)}${s.allin?' · TAPIS':''}</small>${turn?`<i class="pmtm" style="animation-duration:${Math.max(800,t.turnEnd-DBX.now())}ms"></i>`:''}</div>${s.bet?`<div class="pmb">${fm(s.bet)}</div>`:''}</div>`});
-let bd='';for(let k=0;k<5;k++){if(t.board[k]!=null){let c=pmc([t.board[k]])[0];if(k>=PM.seenB)c.f=1;bd+=cardH(c)}else bd+='<div class="cd ph"></div>'}PM.seenB=t.board.length;
-h+=`<div class="pmcen"><div class="pmbd">${bd}</div><div class="pmpot">Pot ${fm(t.pot||0)}</div><div class="pmres">${esc(t.res||'')}</div><div class="pmlog">${(t.log||[]).slice(-2).map(esc).join(' · ')}</div></div>`;
-el.innerHTML=`<div class="pmt"><div class="pmfelt"></div>${h}</div>`}
-function pmActUI(){let t=PM.t,el=$('#pmact');if(!t||!el)return;let me=PM.me,s=me>=0?t.seats[me]:null,n=t.seats.filter(Boolean).length,rdy=t.seats.filter(q=>q&&q.ready).length,key=[t.hand,t.turn,t.status,s&&s.stack,s&&s.bet,s&&s.fold,s&&s.ready,PM.host,n,rdy,t.name].join('|');if(key==PM.key)return;PM.key=key;
-let B=(x,f,c='',d)=>`<button class="${c}" ${d?'disabled':''} onclick="${f}">${x}</button>`,h='';
-if(!s)h='<span class="lab">Connexion au salon…</span>';
-else if(t.status=='lobby'){if(PM.host)h=B('✏️ Modifier le salon','pmEditDlg()')+B('▶ Lancer la partie','pmGoNow()',n>=2&&rdy==n?'g':'',!(n>=2&&rdy==n));else h=B(s.ready?'Je ne suis plus prêt':'✅ Je suis prêt','pmReady()',s.ready?'':'g')}
-else if(s.stack<=0&&PM.host)h=B('Racheter '+fm(t.buy),'pmRebuy()','g');
-else if(t.status=='playing'&&t.turn==me&&!s.fold){let mx=Math.max(...t.seats.map(q=>q?q.bet:0)),call=Math.min(mx-s.bet,s.stack),maxTo=s.bet+s.stack,minTo=Math.min(maxTo,mx+(t.lr||t.bb)),pot=t.pot||0;
-h=(call?B('Se coucher',"pmDo('f')",'rd')+B('Suivre '+fm(call),"pmDo('c')",'g'):B('Check',"pmDo('k')",'g'));
-if(maxTo>mx&&s.stack>call)h+=`<div class="pmrz"><input type="range" id="pmrs" min="${minTo}" max="${maxTo}" step="1" value="${minTo}" oninput="pmRs(1)"><input type="number" id="pmrn" value="${minTo}" step="any" oninput="pmRs(2)">${B('½ pot',`pmQ(${Math.round(mx+(pot+call)/2)},${minTo},${maxTo})`)}${B('Pot',`pmQ(${mx+pot+call},${minTo},${maxTo})`)}${B('Tapis',`pmQ(${maxTo},${minTo},${maxTo})`)}<button class="g" onclick="pmRaise(${minTo},${maxTo})">${mx?'Relancer':'Miser'} à <span id="pmrv">${fm(minTo)}</span></button></div>`}
-else if(t.status=='playing')h=`<span class="lab">${s.fold?'Tu es couché · ':''}Au tour de ${esc(t.turn>=0&&t.seats[t.turn]?t.seats[t.turn].nick:'…')}</span>`;
-else h='<span class="lab">Prochaine main dans quelques secondes…</span>';
-el.innerHTML=h}
-function pmDo(tp,x){let t=PM.t;if(!t||PM.me<0)return;if(PM.host){pmAct(PM.me,tp,x)}else{DBX.add('tables/'+PM.id+'/acts',{t:tp,x:x||0,uid:DBX.uid,hand:t.hand,ts:DBX.TS});$('#pmact').innerHTML='<span class="lab">Envoi…</span>';setTimeout(()=>{PM.key='';pmActUI()},2500)}}
-function pmRs(w){let a=$('#pmrs'),n=$('#pmrn');if(w==2)a.value=n.value;else n.value=a.value;$('#pmrv').textContent=fm(+n.value||0)}
-function pmQ(v,lo,hi){v=Math.max(lo,Math.min(hi,v));$('#pmrs').value=v;pmRs(1)}
-function pmRaise(lo,hi){pmDo('r',Math.max(lo,Math.min(hi,Math.round(+$('#pmrn').value||lo))))}
+function pmSendAct(o){if(PM.host)pmActs([{id:rid(),...o}]);else DBX.add('tables/'+PM.id+'/acts',{...o,uid:DBX.uid,ts:DBX.TS})}
+function pmToggleReady(){pmSendAct({t:'ready'})}
+function pmKick(i){if(PM.host)pmSendAct({t:'kick',seat:i})}
+function pmCredit(a,msg){if(a>0)chg(a);notify(msg||'Sorti de table',a>0?'win':'info');pmCleanup()}
+function pmCleanup(){pmLobbyOff();if(PM.msgU){PM.msgU();PM.msgU=null}PM.id=null;PM.host=0;PM.E=null;PM.outDone=0;PM.oldOut=0;PM.seated=0;PM.joining=0;PM.lastReqId='';PM._initActsDone=0;MU.where='lobby';mpPres(true);openGame(2);gp('multi');MU.view='tables';mpUI()}
 
-function mpBoot(){let f=$('#g1 .fin');if(f){f.insertAdjacentHTML('afterbegin','<div class="lvbar"><span id="lvph"></span><div class="lvt"><i id="lvfill"></i></div><span id="lvtm"></span></div>');f.insertAdjacentHTML('beforeend','<div class="lvp" id="lvp"></div>')}}
-const SOCL=[['YouTube','▶️','#dc2626','yt'],['GitHub','🐙','#24292f','gh'],['Discord','💬','#5865f2','dc']];
-function socGo(k){if(!SOC[k]){toast('Lien bientôt disponible');return false}return true}
-applySet();$('#snav').innerHTML=$('#bnav').innerHTML=PG.map(p=>`<button data-p="${p[0]}" onclick="gp('${p[0]}')"><span>${p[2]}</span><b>${p[1]}</b></button>`).join('');
-decor();wrapStages();mpBoot();$('#hero').innerHTML=HERO();$('#teaser').innerHTML=POSTER()+`<div class="cdb">${cdTxt()}</div>`;$('#cardsHome').innerHTML=GM.slice(0,4).map(gcH).join('');$('#cardsAll').innerHTML=GM.map(gcH).join('');
-$('#soc').innerHTML=SOCL.map(x=>`<a class="sc" style="background:${x[2]}" href="${SOC[x[3]]||'#'}" target="_blank" rel="noopener" onclick="return socGo('${x[3]}')"><i>${x[1]}</i>${x[0]}</a>`).join('');
-skyInit();$('#mpay').innerHTML=[0,1,2,3,4,5,6,7].map(k=>`<div>${SYMV(k)}<b>×${+MP[k][2].toFixed(1)}</b>12+ symboles</div>`).join('');setUI();lamaInit();wDraw(0);fsUI();navMark('home');
-sb();
+async function pmLeave(){
+  if(!PM.id)return;
+  if(PM.host){
+    let E=PM.E,ops=[];
+    if(E){E.seats.forEach(s=>{if(s&&s.stk>0)E.out[s.uid]=(E.out[s.uid]||0)+s.stk});
+      let me=E.seats.find(s=>s&&s.uid==DBX.uid);if(me&&E.out[DBX.uid]>0){chg(E.out[DBX.uid]);delete E.out[DBX.uid]}
+      E.status='closed';E.seats=[null,null,null,null,null,null];E.seatCnt=0;
+      ops.push({t:'upd',p:'tables/'+E.id,o:{status:'closed',seats:E.seats,seatCnt:0,out:E.out,hb:DBX.TS}});
+      let acts=await DBX.listCol('tables/'+E.id+'/acts').catch(()=>[]);
+      acts.forEach(a=>ops.push({t:'del',p:'tables/'+E.id+'/acts/'+a.id}));
+    }
+    if(ops.length)await DBX.batch(ops).catch(()=>{});
+    notify('Salon fermé');pmCleanup();
+  }else{
+    await DBX.add('tables/'+PM.id+'/acts',{t:'leave',uid:DBX.uid,ts:DBX.TS}).catch(()=>{});
+    let r=PM.E&&PM.E.seats.find(s=>s&&s.uid==DBX.uid);
+    pmCredit(r?r.stk:0,'Tu as quitté la table');
+  }
+}
+
+/* ---- Poker Multijoueur : Moteur de main (hôte) ---- */
+function pmStart(){
+  let E=PM.E;if(!E||!PM.host)return;
+  let act=E.seats.filter(s=>s&&s.stk>=E.bb);
+  if(act.length<2)return notify('Il faut au moins 2 joueurs avec assez de jetons','err');
+  let d=deck();E.deck=d;E.board=[];E.pot=0;E.street=0;E.status='playing';E.winners=[];
+  E.seats.forEach(s=>{if(s){s.hole=s.stk>=E.bb?[d.pop(),d.pop()]:[];s.bet=0;s.fold=s.stk<E.bb?1:0;s.allin=0;s.acted=0;s.last=''}});
+  let n=E.seats.length;do E.dealer=(E.dealer+1)%n;while(!E.seats[E.dealer]||E.seats[E.dealer].fold);
+  const nextA=i=>{for(let k=1;k<=n;k++){let j=(i+k)%n,s=E.seats[j];if(s&&!s.fold&&!s.allin)return j}return -1};
+  let sb=nextA(E.dealer),bb=act.length==2?E.dealer:nextA(sb);
+  const post=(i,a)=>{let s=E.seats[i],x=Math.min(a,s.stk);s.stk-=x;s.bet+=x;E.pot+=x;if(s.stk==0)s.allin=1};
+  post(sb,E.bb/2);post(bb,E.bb);E.bet=E.bb;E.minR=E.bb;E.turn=nextA(bb);E.log='Nouvelle main';
+  E.seats.forEach(s=>{if(s&&s.hole.length)DBX.set('tables/'+E.id+'/priv/'+s.uid,{hole:s.hole}).catch(()=>{})});
+  pmPub();pmR();
+}
+
+function pmAct(i,act,amt){
+  let E=PM.E,s=E.seats[i];if(!s||s.fold||s.allin)return;
+  let need=E.bet-s.bet;
+  if(act=='f'){s.fold=1;s.last='Couché'}
+  else if(act=='c'){let x=Math.min(need,s.stk);s.stk-=x;s.bet+=x;E.pot+=x;if(s.stk==0)s.allin=1;s.last=need>0?(s.allin?'Tapis':'Suivi'):'Check'}
+  else if(act=='r'){let to=Math.max(E.bet+E.minR,Math.min(s.bet+s.stk,Math.round(+amt||0))),x=to-s.bet;E.minR=Math.max(E.bb,to-E.bet);s.stk-=x;s.bet=to;E.pot+=x;if(s.stk==0)s.allin=1;E.seats.forEach(p=>{if(p&&p!==s&&!p.fold&&!p.allin)p.acted=0});E.bet=to;s.last=s.allin?'Tapis':'Relance '+fm(to)}
+  s.acted=1;
+  let alive=E.seats.filter(x=>x&&!x.fold);
+  if(alive.length==1)return pmShowdown(alive);
+  let canAct=alive.filter(x=>!x.allin);
+  if(!canAct.length||canAct.every(x=>x.acted&&x.bet==E.bet))return pmStreet();
+  let n=E.seats.length;for(let k=1;k<=n;k++){let j=(i+k)%n,p=E.seats[j];if(p&&!p.fold&&!p.allin&&(!p.acted||p.bet<E.bet)){E.turn=j;pmPub();pmR();return}}
+  pmStreet();
+}
+
+function pmStreet(){
+  let E=PM.E;E.street++;
+  if(E.street==1)E.board=[E.deck.pop(),E.deck.pop(),E.deck.pop()];
+  else if(E.street==2||E.street==3)E.board.push(E.deck.pop());
+  else return pmShowdown(E.seats.filter(x=>x&&!x.fold));
+  E.seats.forEach(s=>{if(s){s.bet=0;s.acted=0}});E.bet=0;E.minR=E.bb;
+  let canAct=E.seats.filter(s=>s&&!s.fold&&!s.allin);
+  if(canAct.length<=1)return setTimeout(()=>pmStreet(),650);
+  let n=E.seats.length;for(let k=1;k<=n;k++){let j=(E.dealer+k)%n,s=E.seats[j];if(s&&!s.fold&&!s.allin){E.turn=j;pmPub();pmR();return}}
+  pmStreet();
+}
+
+function pmShowdown(alive){
+  let E=PM.E;while(E.board.length<5)E.board.push(E.deck.pop());
+  let scs=alive.map(s=>({s,v:pkEval7((s.hole||[]).concat(E.board))})),best=Math.max(...scs.map(x=>x.v));
+  let ws=scs.filter(x=>x.v==best).map(x=>x.s),sh=Math.floor(E.pot/ws.length),rem=E.pot-sh*ws.length;
+  ws.forEach((w,k)=>{w.stk+=sh+(k<rem?1:0)});
+  E.winners=ws.map(w=>w.uid);E.status='waiting';E.turn=-1;
+  E.log=ws.map(w=>w.nick).join(', ')+' gagne '+fm(E.pot)+' ('+PKRN[Math.floor(best/1e7)]+')';
+  E.pot=0;E.seats.forEach(s=>{if(s)s.ready=0});
+  pmPub();pmR();
+}
+
+function pmR(){
+  let E=PM.E,T=$('#pmt'),A=$('#pmact');if(!E||!T)return;
+  if(E.status=='waiting'&&!E.board.length){
+    let n=pSeatCnt(E),allR=E.seats.filter(s=>s&&s.stk>=E.bb).every(s=>s.ready);
+    T.innerHTML=`<div class="room"><div class="roomh"><span class="spd">♠</span><div><b>${esc(pName(E))}</b><small>Buy-in ${fm(E.buy)} · Blinds ${E.bb/2}/${E.bb} $ · ${n}/6</small></div></div>`+
+      E.seats.map((s,i)=>s?`<div class="rrow"><span class="pmav" style="background:${hue(s.nick)}">${esc(s.nick[0])}</span><b>${esc(s.nick)}</b><span>${fm(s.stk)}</span><span class="rst ${s.ready?'ok':''}">${s.ready?'Prêt':'En attente'}</span>${PM.host&&s.uid!=DBX.uid?`<button class="rk" onclick="pmKick(${i})">Exclure</button>`:''}</div>`:`<div class="rrow em">Siège libre</div>`).join('')+
+      `<div class="roomm">${esc(E.log||'En attente')}</div></div>`;
+    A.innerHTML=`<button class="g" onclick="pmToggleReady()">Prêt</button>`+(PM.host?`<button class="g" ${n>=2&&allR?'':'disabled'} onclick="pmStart()">Démarrer la partie</button>`:'');
+    return;
+  }
+  let me=E.seats.findIndex(s=>s&&s.uid==DBX.uid),myTurn=me>=0&&E.turn==me&&E.status=='playing';
+  let h='<div class="pmt"><div class="pmfelt"><div class="pmcen"><div class="pmbd">';
+  for(let i=0;i<5;i++)h+=E.board[i]?cardH(E.board[i]):'<div class="cd ph"></div>';
+  h+=`</div><div class="pmpot">Pot : ${fm(E.pot)}</div><div class="pmres">${esc(E.log||'')}</div></div></div>`;
+  E.seats.forEach((s,i)=>{
+    let cls='pms p'+i+(s?'':' em')+(s&&s.fold?' fd':'')+(E.turn==i?' tn':'')+(E.winners&&s&&E.winners.includes(s.uid)?' wn':'');
+    if(!s){h+=`<div class="${cls}">Libre</div>`;return}
+    let cs=(s.hole&&s.hole.length)?s.hole.map(c=>cardH(c,s.uid!=DBX.uid&&E.status=='playing')).join(''):'';
+    h+=`<div class="${cls}"><div class="pmc">${cs}</div><div class="pmi"><span class="pmav" style="background:${hue(s.nick)}">${esc(s.nick[0])}</span><b>${esc(s.nick)}${E.dealer==i?'<u>D</u>':''}</b><small>${fm(s.stk)}</small>${E.turn==i?'<i class="pmtm" style="animation-duration:30s"></i>':''}</div>${(s.bet||s.last)?`<span class="pmb">${s.bet?fm(s.bet):esc(s.last)}</span>`:''}</div>`;
+  });
+  T.innerHTML=h+'</div>';
+  if(myTurn){
+    let s=E.seats[me],need=Math.max(0,E.bet-s.bet),minR=E.bet+E.minR,maxR=s.bet+s.stk;
+    A.innerHTML=`<button class="rd" onclick="pmSendAct({t:'pk',act:'f'})">Se coucher</button><button class="g" onclick="pmSendAct({t:'pk',act:'c'})">${need>0?'Suivre '+fm(need):'Check'}</button>`+
+      (maxR>E.bet?`<div class="pmrz"><input type="range" id="pmrs" min="${minR}" max="${maxR}" value="${minR}" oninput="$('#pmrn').value=this.value"><input type="number" id="pmrn" min="${minR}" max="${maxR}" value="${minR}" oninput="$('#pmrs').value=this.value"><button class="g" onclick="pmSendAct({t:'pk',act:'r',amt:$('#pmrn').value})">Relancer</button></div>`:'');
+  }else if(E.status=='waiting'&&PM.host)A.innerHTML=`<button class="g" onclick="pmStart()">Main suivante</button>`;
+  else A.innerHTML=`<span class="info">${E.status=='playing'?'Tour de '+(E.seats[E.turn]?esc(E.seats[E.turn].nick):'…'):'En attente de l’hôte…'}</span>`;
+}
+
+/* ---- Roulette en direct (partagée entre tous les joueurs) ---- */
+const LV={on:0,id:'',sub:null,tick:0,sec:0,round:0,players:{},lastR:0};
+function lvGuard(i){if(LV.on&&i!=1)lvLeave()}
+function lvLock(){return LV.on&&LV.sec<=0}
+function lvRound(){return Math.floor(DBX.now()/25000)}
+function lvSec(){return 25-Math.floor((DBX.now()%25000)/1000)}
+function lvSave(){if(!LV.on)return;let t=rlSum();LV.players[DBX.uid]={nick:MU.nick,bet:t,win:LV.players[DBX.uid]?LV.players[DBX.uid].win:0};if(MU.mode=='firebase')DBX.upd('live/'+LV.id+'/players/'+DBX.uid,{nick:MU.nick,bet:t,ts:DBX.TS}).catch(()=>{});lvRender()}
+function lvRender(){
+  let t=$('#lvsec'),b=$('#lvbar'),p=$('#lvp');if(!t||!b||!p)return;
+  let r=lvRound(),s=lvSec();t.textContent=s+'s';b.style.width=(s/25*100)+'%';
+  let list=Object.entries(LV.players).filter(([,v])=>v&&v.nick);
+  p.innerHTML=list.map(([u,v])=>`<span class="${u==DBX.uid?'me':''}">${esc(v.nick)} ${v.bet?fm(v.bet):''}${v.lastWin!=null?` <b class="${v.lastWin>0?'w':'l'}">${v.lastWin>0?'+'+fm(v.lastWin):'perdu'}</b>`:''}</span>`).join('');
+  if(r!=LV.lastR&&!RL.on){LV.lastR=r;let my=rlSum();if(my>0){let prev=bal;rlSpin().then(()=>{let net=bal-(prev+my);if(LV.players[DBX.uid])LV.players[DBX.uid].lastWin=net;lvRender()})}}
+}
+function lvJoin(id){
+  if(LV.on)return;LV.on=1;LV.id=id;LV.round=lvRound();LV.lastR=LV.round;LV.players={[DBX.uid]:{nick:MU.nick,bet:0}};
+  openGame(1);$('#g1').classList.add('live');
+  $('#g1 .stg').insertAdjacentHTML('afterbegin','<div class="lvbar">🔴 EN DIRECT · <b id="lvsec">25s</b><div class="lvt"><i id="lvbar"></i></div></div>');
+  $('#g1 .act').insertAdjacentHTML('beforeend','<div class="lvp" id="lvp"></div>');
+  if(MU.mode=='firebase'){DBX.upd('live/'+id+'/players/'+DBX.uid,{nick:MU.nick,bet:0,ts:DBX.TS}).catch(()=>{});LV.sub=DBX.col('live/'+id+'/players',rows=>{let m={};rows.forEach(r=>{if(r.ts&&DBX.now()-r.ts<120000)m[r.id]=r});LV.players=m;lvRender()})}
+  LV.tick=setInterval(lvRender,500);lvRender();notify('Table en direct rejointe','win');
+}
+function lvLeave(){if(!LV.on)return;clearInterval(LV.tick);if(LV.sub){LV.sub();LV.sub=null}if(MU.mode=='firebase')DBX.del('live/'+LV.id+'/players/'+DBX.uid).catch(()=>{});
+LV.on=0;LV.players={};$('#g1').classList.remove('live');let b=$('#g1 .lvbar');if(b)b.remove();let p=$('#lvp');if(p)p.remove()}
+
+/* ---- page Accueil, Jeux, Social ---- */
+function homeUI(){
+  $('#hero').innerHTML=HERO()+`<div class="cdb">${cdTxt()}</div>`;
+  $('#cardsHome').innerHTML=GM.slice(0,4).map(gcH).join('');
+  $('#teaser').innerHTML=POSTER()+`<div class="cdb">${cdTxt()}</div>`;
+  $('#cardsAll').innerHTML=GM.map(gcH).join('');
+  $('#soc').innerHTML=[['yt','YouTube','📺','#dc2626'],['gh','GitHub','💻','#334155'],['dc','Discord','💬','#5865f2']].map(([k,n,ic,col])=>{
+    let u=SOC[k];return u?`<a class="sc" style="background:${col}" href="${u}" target="_blank" rel="noopener"><i>${ic}</i>${n}</a>`:`<button class="sc" style="background:${col}" onclick="toast('${n} bientôt disponible')"><i>${ic}</i>${n}</button>`}).join('');
+}
+
+/* ---- démarrage ---- */
+decor();wrapStages();skyInit();lamaInit();
+$('#snav').innerHTML=PG.map(([p,l,ic])=>`<button data-p="${p}" onclick="gp('${p}')"><span>${ic}</span>${l}</button>`).join('');
+$('#bnav').innerHTML=PG.map(([p,l,ic])=>`<button data-p="${p}" onclick="gp('${p}')"><span>${ic}</span>${l}</button>`).join('');
+$('#mpay').innerHTML=MS.map((s,i)=>`<div>${SYMV(i)}<b>×${MP[i][0].toFixed(1)}</b>8–9</div>`).join('');
+navMark('home');applySet();fsUI();wheelUI();wDraw(0);homeUI();
 </script></body></html>
